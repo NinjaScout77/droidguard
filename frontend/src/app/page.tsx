@@ -13,8 +13,8 @@ export default function DashboardPage() {
 
   const activeScans = scans?.filter((s) => s.status === 'running') || [];
   const recentScans = scans?.slice(0, 5) || [];
-  const totalFindings = scans?.reduce((sum, s) => sum + s.findings_count, 0) || 0;
-  const criticalFindings = scans?.reduce((sum, s) => sum + s.critical_count, 0) || 0;
+  const totalFindings = scans?.reduce((sum, s) => sum + (s.findings_count || 0), 0) || 0;
+  const criticalFindings = scans?.reduce((sum, s) => sum + (s.critical_count || 0), 0) || 0;
 
   return (
     <div className="space-y-8">
@@ -127,7 +127,7 @@ export default function DashboardPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      {scan.findings_count > 0 && (
+                      {(scan.findings_count || 0) > 0 && (
                         <Badge variant="secondary">
                           {scan.findings_count} findings
                         </Badge>

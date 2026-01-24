@@ -46,8 +46,8 @@ export function ScanCard({ scan }: ScanCardProps) {
                 <Badge className={getStatusColor(scan.status)}>
                   {scan.status.toUpperCase()}
                 </Badge>
-                {scan.current_state && (
-                  <span className="text-sm text-gray-500">{scan.current_state}</span>
+                {scan.current_phase && (
+                  <span className="text-sm text-gray-500">{scan.current_phase}</span>
                 )}
               </div>
               {scan.status === 'running' && (
@@ -56,17 +56,17 @@ export function ScanCard({ scan }: ScanCardProps) {
             </div>
 
             {/* Findings Summary */}
-            {scan.findings_count > 0 && (
+            {(scan.findings_count || 0) > 0 && (
               <div className="flex items-center gap-4 text-sm">
                 <span className="text-gray-600">
                   {scan.findings_count} finding{scan.findings_count !== 1 ? 's' : ''}
                 </span>
-                {scan.critical_count > 0 && (
+                {(scan.critical_count || 0) > 0 && (
                   <Badge className={getSeverityColor('critical')}>
                     {scan.critical_count} Critical
                   </Badge>
                 )}
-                {scan.high_count > 0 && (
+                {(scan.high_count || 0) > 0 && (
                   <Badge className={getSeverityColor('high')}>
                     {scan.high_count} High
                   </Badge>
@@ -75,10 +75,10 @@ export function ScanCard({ scan }: ScanCardProps) {
             )}
 
             {/* Error Message */}
-            {scan.error && (
+            {scan.error_message && (
               <div className="flex items-center gap-2 text-sm text-red-600">
                 <AlertTriangle className="h-4 w-4" />
-                <span className="truncate">{scan.error}</span>
+                <span className="truncate">{scan.error_message}</span>
               </div>
             )}
           </div>

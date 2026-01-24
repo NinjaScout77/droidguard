@@ -51,15 +51,15 @@ export function createScanSocket(
  * WebSocket event types
  */
 export const WS_EVENTS = {
-  // Scan events
-  SCAN_STARTED: 'scan.started',
+  // Scan events (match backend event names)
+  SCAN_STARTED: 'scan_started',
   SCAN_PROGRESS: 'scan.progress',
-  SCAN_STATE_CHANGED: 'scan.state_changed',
-  SCAN_COMPLETED: 'scan.completed',
-  SCAN_FAILED: 'scan.failed',
-  SCAN_PAUSED: 'scan.paused',
-  SCAN_RESUMED: 'scan.resumed',
-  SCAN_CANCELLED: 'scan.cancelled',
+  SCAN_STATE_CHANGED: 'state_changed',
+  SCAN_COMPLETED: 'scan_completed',
+  SCAN_FAILED: 'scan_failed',
+  SCAN_PAUSED: 'scan_paused',
+  SCAN_RESUMED: 'scan_resumed',
+  SCAN_CANCELLED: 'scan_cancelled',
 
   // Agent events
   AGENT_INITIALIZED: 'agent_initialized',

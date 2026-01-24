@@ -114,17 +114,17 @@ export default function ScanDetailsPage({ params }: { params: Promise<{ id: stri
       )}
 
       {/* Progress */}
-      {(isRunning || isPaused) && scan.current_state && (
+      {(isRunning || isPaused) && scan.current_phase && (
         <Card>
           <CardHeader>
             <CardTitle>Scan Progress</CardTitle>
             <CardDescription>
-              Current phase: {wsState.state || scan.current_state}
+              Current phase: {wsState.state || scan.current_phase}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <ScanProgress
-              currentState={(wsState.state || scan.current_state) as ScanState}
+              currentState={(wsState.state || scan.current_phase) as ScanState}
               progress={wsState.progress || scan.progress}
             />
           </CardContent>

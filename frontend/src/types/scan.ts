@@ -49,16 +49,16 @@ export interface Scan {
 
   // Status
   status: ScanStatus;
-  current_state?: ScanState;
+  current_phase?: string;  // Backend returns current_phase, not current_state
   progress: number;
 
-  // Stats
-  findings_count: number;
-  critical_count: number;
-  high_count: number;
+  // Stats (optional - may need to compute from findings)
+  findings_count?: number;
+  critical_count?: number;
+  high_count?: number;
 
   // Error info
-  error?: string;
+  error_message?: string;  // Backend returns error_message, not error
 }
 
 export interface CreateScanRequest {
