@@ -1,0 +1,91 @@
+/**
+ * Scan-related TypeScript types matching backend models
+ */
+
+export type ScanStatus =
+  | 'pending'
+  | 'running'
+  | 'paused'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export type AutonomyLevel = 'manual' | 'semi-auto' | 'full-auto';
+
+export type ScanState =
+  | 'initializing'
+  | 'queued'
+  | 'recon'
+  | 'attack'
+  | 'decision_gate'
+  | 'exploit'
+  | 'report'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'paused'
+  | 'resuming';
+
+export interface Scan {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  started_at?: string;
+  completed_at?: string;
+
+  // APK info
+  apk_id: string;
+  apk_name?: string;
+  package_name?: string;
+
+  // Device info
+  device_id: string;
+  device_name?: string;
+
+  // Config
+  autonomy_level: AutonomyLevel;
+  categories: string[];
+  config: Record<string, unknown>;
+
+  // Status
+  status: ScanStatus;
+  current_state?: ScanState;
+  progress: number;
+
+  // Stats
+  findings_count: number;
+  critical_count: number;
+  high_count: number;
+
+  // Error info
+  error?: string;
+}
+
+export interface CreateScanRequest {
+  apk_id: string;
+  device_id: string;
+  autonomy_level: AutonomyLevel;
+  categories?: string[];
+  config?: Record<string, unknown>;
+}
+
+export interface ScanProgressEvent {
+  scan_id: string;
+  state: ScanState;
+  progress: number;
+  message?: string;
+  agent?: string;
+}
+
+export interface ScanMetrics {
+  total_findings: number;
+  by_severity: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+    info: number;
+  };
+  by_category: Record<string, number>;
+  execution_time_seconds: number;
+}
