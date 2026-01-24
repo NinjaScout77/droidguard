@@ -1,10 +1,20 @@
 """Shared fixtures for integration tests."""
 
+import os
+import sys
+from pathlib import Path
+
+# Load .env file before any imports that depend on settings
+from dotenv import load_dotenv
+env_path = Path(__file__).parent.parent.parent.parent / ".env"
+load_dotenv(env_path)
+
 import pytest
+import pytest_asyncio
 import asyncio
 from typing import AsyncGenerator
 from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncpg import create_async_engine, AsyncSession
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import sessionmaker
 
 from app.main import app
@@ -12,21 +22,11 @@ from app.core.database import Base, get_db
 from app.core.config import settings
 
 
-# Test database URL
-TEST_DATABASE_URL = settings.DATABASE_URL.replace(
-    settings.DB_NAME, f"{settings.DB_NAME}_test"
-)
+# Test database URL (use separate test database)
+TEST_DATABASE_URL = settings.DATABASE_URL.replace("/droidguard", "/droidguard_test")
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create event loop for async tests."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture(scope="session")
 async def test_engine():
     """Create test database engine and tables."""
     engine = create_async_engine(TEST_DATABASE_URL, echo=False, future=True)
@@ -42,7 +42,7 @@ async def test_engine():
     await engine.dispose()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
     """Create database session for tests."""
     async_session = sessionmaker(
@@ -54,7 +54,7 @@ async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
         await session.rollback()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def client(db_session) -> AsyncGenerator[AsyncClient, None]:
     """Create test HTTP client with database session override."""
 
@@ -72,7 +72,7 @@ async def client(db_session) -> AsyncGenerator[AsyncClient, None]:
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_user(client: AsyncClient) -> dict:
     """Create a test user and return user data."""
     user_data = {
@@ -91,7 +91,7 @@ async def test_user(client: AsyncClient) -> dict:
     return user_data
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def auth_headers(client: AsyncClient, test_user: dict) -> dict:
     """Get authentication headers for test user."""
     # Login
@@ -108,7 +108,7 @@ async def auth_headers(client: AsyncClient, test_user: dict) -> dict:
     return {}
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_device(client: AsyncClient, auth_headers: dict, db_session: AsyncSession) -> dict:
     """Create a test device."""
     from app.models.device import Device
@@ -137,7 +137,7 @@ async def test_device(client: AsyncClient, auth_headers: dict, db_session: Async
     }
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_apk(client: AsyncClient, auth_headers: dict, db_session: AsyncSession) -> dict:
     """Create a test APK."""
     from app.models.apk import APK
@@ -166,7 +166,7 @@ async def test_apk(client: AsyncClient, auth_headers: dict, db_session: AsyncSes
     }
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_scan(
     client: AsyncClient,
     auth_headers: dict,

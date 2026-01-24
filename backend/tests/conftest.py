@@ -1,5 +1,14 @@
 """Pytest configuration and fixtures."""
 
+import os
+import sys
+from pathlib import Path
+
+# Load .env file before any imports that depend on settings
+from dotenv import load_dotenv
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(env_path)
+
 import asyncio
 import pytest
 from typing import AsyncGenerator
