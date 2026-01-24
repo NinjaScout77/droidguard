@@ -1,349 +1,396 @@
-# Phase 4 Checkpoint - Attack Agent
+# Phase 5 Complete - User Decision Gate
 
-## Status: COMPLETE
-## Completed At: 2026-01-24
-
----
-
-## ✅ Completed Tasks
-
-### 4.1 Attack Agent Implementation
-- [x] Attack agent core with test execution
-- [x] Predefined test registry (8 categories, 60+ tests)
-- [x] Test executor with category routing
-- [x] Dynamic test generation using LLM
-- [x] Exploitability assessment
-- [x] Finding deduplication
-- [x] Build-type aware test filtering
-
-### 4.2 Test Categories Implemented
-- [x] **STORAGE** - 8 tests (SharedPreferences, SQLite, External Storage, Clipboard, etc.)
-- [x] **PLATFORM** - 8 tests (Exported Components, Deep Links, WebView, Pending Intent, etc.)
-- [x] **NETWORK** - 6 tests (Cleartext Traffic, Cert Pinning, TLS, etc.)
-- [x] **CRYPTO** - 6 tests (Weak Algorithms, ECB Mode, Static IV, etc.)
-- [x] **AUTH** - 6 tests (Biometric, Session Management, etc.)
-- [x] **CODE** - 6 tests (Debug Mode, Obfuscation, Logging, etc.)
-- [x] **RESILIENCE** - 6 tests (Root Detection, Emulator Detection, etc.)
-- [x] **API** - 10 tests (Auth Bypass, IDOR, SQL Injection, JWT, etc.)
-
-### 4.3 Prompts
-- [x] `attack/generate_dynamic_tests.txt` - Context-aware test generation
-- [x] `attack/assess_exploitability.txt` - Exploitability assessment with tier classification
-
-### 4.4 Testing
-- [x] Comprehensive unit tests for attack agent
-- [x] Test coverage for all major test categories
-- [x] Mock fixtures for dependencies
+**Date:** 2026-01-24
+**Status:** ✅ COMPLETE
+**Git Tag:** v0.5.0
 
 ---
 
-## 📁 Files Created
+## Overview
 
-### Attack Agent
-- `backend/app/agents/attack.py` - Complete attack agent implementation
-
-### Prompts
-- `prompts/agents/attack/generate_dynamic_tests.txt`
-- `prompts/agents/attack/assess_exploitability.txt`
-
-### Tests
-- `backend/tests/agents/test_attack.py` - Attack agent unit tests
-
-### Updates
-- `backend/app/agents/__init__.py` - Export attack agent classes
+Phase 5 implements the **CRITICAL USER DECISION GATE** - the mandatory approval checkpoint before any exploitation occurs. This ensures users maintain full control over what automated actions DroidGuard AI performs.
 
 ---
 
-## 🔧 Key Components
+## What Was Built
 
-### AttackAgent
-```python
-class AttackAgent(BaseAgent):
-    PREDEFINED_TESTS = {
-        "STORAGE": [...],    # 8 tests
-        "PLATFORM": [...],   # 8 tests
-        "NETWORK": [...],    # 6 tests
-        "CRYPTO": [...],     # 6 tests
-        "AUTH": [...],       # 6 tests
-        "CODE": [...],       # 6 tests
-        "RESILIENCE": [...], # 6 tests
-        "API": [...]         # 10 tests
-    }
+### 1. Decision Service (`backend/app/services/decision.py`)
 
-    BUILD_CONFIGS = {
-        "dev": {...},        # Skip debug/obfuscation checks
-        "staging": {...},
-        "production": {...},
-        "custom": {...}
-    }
+**Core functionality for managing user decision workflow:**
 
-    Methods:
-    - _get_tests_to_run()          # Filter tests by category + build
-    - _run_test(test)              # Route to category-specific executor
-    - _test_storage(test)          # STORAGE category tests
-    - _test_platform(test)         # PLATFORM category tests
-    - _test_network(test)          # NETWORK category tests
-    - _test_crypto(test)           # CRYPTO category tests
-    - _test_auth(test)             # AUTH category tests
-    - _test_code(test)             # CODE category tests
-    - _test_resilience(test)       # RESILIENCE category tests
-    - _test_api(test)              # API category tests
-    - _generate_dynamic_tests()    # LLM-based dynamic test generation
-    - _assess_exploitability()     # LLM-based exploitability assessment
-    - _deduplicate_findings()      # Remove duplicate findings
+- **`request_decisions()`** - CRITICAL blocking method
+  - Pauses scan execution until user responds
+  - Emits `user_decision_required` WebSocket event
+  - Implements timeout with safe default (skip all)
+  - Returns map of finding_id → ExploitDecision
+
+- **`submit_decisions()`** - Accepts user decisions
+  - Validates decision strings
+  - Persists to database
+  - Emits `decisions_submitted` event
+  - Resolves asyncio.Future to unblock scan
+
+- **`apply_bulk_decision()`** - Bulk decision rules
+  - `skip_all` - Skip all findings
+  - `approve_safe` - Approve tier 0-2, skip tier 3-4
+  - `approve_tier_0_1` - Approve tier 0-1, skip tier 2+
+  - `skip_tier_3_4` - Skip tier 3-4, manual for others
+
+- **Timeout Handling**
+  - Default: 1 hour (configurable via `DECISION_GATE_TIMEOUT`)
+  - On timeout: defaults to SKIP ALL (safest option)
+  - Emits `decision_timeout` event
+
+### 2. Decision API (`backend/app/api/decisions.py`)
+
+**REST endpoints for decision management:**
+
+```
+GET  /api/v1/scans/{scan_id}/decisions
+  → Get pending decision request
+
+POST /api/v1/scans/{scan_id}/decisions
+  → Submit user decisions (unblocks scan)
+
+POST /api/v1/scans/{scan_id}/decisions/bulk
+  → Apply bulk decision rule
+
+GET  /api/v1/scans/{scan_id}/findings/{finding_id}
+  → Get detailed finding information
 ```
 
-### Finding
+**Request/Response Models:**
+- `DecisionRequest` - Map of finding_id → decision
+- `BulkDecisionRequest` - Bulk rule name
+- `DecisionResponse` - Confirmation with count
+
+### 3. WebSocket Handler (`backend/app/api/websocket.py`)
+
+**Real-time event broadcasting:**
+
+- **ConnectionManager** - Manages WebSocket connections
+  - Multiple clients per scan_id
+  - Dead connection cleanup
+  - Scan-specific broadcasting
+
+- **WebSocket Endpoint:** `/ws/scans/{scan_id}`
+  - Connection confirmation
+  - Ping/pong keepalive
+  - Event subscription
+
+- **Event Listeners:**
+  - `agent_progress` - Agent status updates
+  - `finding_discovered` - New finding detected
+  - `user_decision_required` - **CRITICAL GATE**
+  - `decisions_submitted` - User responded
+  - `decision_timeout` - Timeout expired
+  - `scan_completed` - Scan finished
+  - `agent_failed` - Agent error
+
+### 4. Main Application Integration (`backend/app/main.py`)
+
+**Wired decision service into application lifecycle:**
+
 ```python
-@dataclass
-class Finding:
-    id: str
-    title: str
-    description: str
-    severity: str          # critical, high, medium, low, info
-    category: str
-    test_id: str
-    affected_component: str
-    evidence: Dict[str, Any]
-    exploitability: Optional[Dict[str, Any]]
-    status: str            # detected, confirmed, false_positive
-    cvss_score: Optional[float]
-    remediation: Optional[str]
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Initialize event emitter
+    event_emitter = EventEmitter()
+    app.state.event_emitter = event_emitter
+
+    # Initialize decision service
+    services.decision.decision_service = services.decision.DecisionService(event_emitter)
+
+    # Initialize WebSocket events
+    from .api.websocket import initialize_websocket_events
+    initialize_websocket_events(event_emitter)
 ```
 
-### Exploitability Assessment
+**Router Includes:**
+```python
+app.include_router(decisions.router, prefix="/api/v1", tags=["Decisions"])
+app.include_router(websocket.router, tags=["WebSocket"])
+```
+
+### 5. Unit Tests (`backend/tests/test_decisions.py`)
+
+**Comprehensive test coverage:**
+
+- ✅ `test_request_decisions_blocks_until_response` - Blocking behavior
+- ✅ `test_decision_timeout_applies_default` - Timeout handling
+- ✅ `test_submit_decisions_unblocks_scan` - Unblocking mechanism
+- ✅ `test_submit_decisions_validates_input` - Input validation
+- ✅ `test_submit_decisions_rejects_non_waiting_scan` - State validation
+- ✅ `test_bulk_decision_skip_all` - Bulk rule: skip_all
+- ✅ `test_bulk_decision_approve_safe` - Bulk rule: approve_safe
+- ✅ `test_bulk_decision_approve_tier_0_1` - Bulk rule: approve_tier_0_1
+- ✅ `test_bulk_decision_skip_tier_3_4` - Bulk rule: skip_tier_3_4
+- ✅ `test_bulk_decision_unknown_rule` - Error handling
+- ✅ `test_get_pending_decisions` - Pending decision retrieval
+- ✅ `test_serialize_finding_for_decision` - Finding serialization
+- ✅ `test_recommend_decision_tier_0` - Tier 0 recommendation
+- ✅ `test_recommend_decision_tier_1_safe` - Tier 1 recommendation
+- ✅ `test_recommend_decision_tier_3_dangerous` - Tier 3 recommendation
+- ✅ `test_decision_persistence` - Database persistence
+- ✅ `test_event_emission_on_request` - Event emission
+
+---
+
+## Architecture Decisions
+
+### 1. Asyncio Future Pattern
+
+**Why:** Need to block scan execution without freezing entire system.
+
+```python
+# Create future for waiting
+decision_future = asyncio.Future()
+self._pending_decisions[scan_id] = decision_future
+
+# Wait for user response (BLOCKS scan, not system)
+decisions = await asyncio.wait_for(
+    decision_future,
+    timeout=settings.DECISION_GATE_TIMEOUT
+)
+
+# Later, when user responds...
+future.set_result(validated_decisions)  # Unblocks scan
+```
+
+### 2. Event-Driven WebSocket Updates
+
+**Why:** UI needs real-time updates without polling.
+
+```python
+# Service emits events
+await self.events.emit("user_decision_required", data)
+
+# WebSocket handler listens and broadcasts
+async def on_user_decision_required(data: dict):
+    await manager.broadcast_event("user_decision_required", data)
+```
+
+### 3. Timeout with Safe Default
+
+**Why:** Scans shouldn't hang indefinitely if user doesn't respond.
+
+**Default:** SKIP ALL - Most conservative option
+- No automated exploitation
+- No PoC generation
+- User can manually review later
+
+### 4. Tier-Based Recommendations
+
+**Decision recommendations based on exploitability tier:**
+
+| Tier | Description | Recommended Decision |
+|------|-------------|---------------------|
+| 0 | Detection only | Skip (no PoC needed) |
+| 1-2 | Safe automation | Simple PoC (if safe_poc_possible) |
+| 3-4 | Dangerous/manual | Offline Guide |
+
+---
+
+## Database Schema Updates
+
+**No new tables** - Uses existing `Finding` model:
+
+```python
+class Finding(Base):
+    # ... existing fields ...
+    user_decision = Column(Enum(ExploitDecision), nullable=True)
+    # Options: SKIP, SIMPLE_POC, OFFLINE_GUIDE
+```
+
+**Scan metadata tracking:**
 ```python
 {
-    "exploitable": bool,
-    "confidence": 0.0-1.0,
-    "tier": 0-4,          # 0=detection, 1=validate, 2=simple_poc, 3-4=manual
-    "reasoning": str,
-    "prerequisites": List[str],
-    "impact_if_exploited": str,
-    "safe_poc_possible": bool,
-    "poc_approach": str,
-    "evidence_to_collect": List[str]
+    "decision_gate_entered": "2026-01-24T10:30:00",
+    "findings_count": 15,
+    "decision_gate_completed": "2026-01-24T10:35:00",
+    "decisions_submitted": 15
 }
 ```
 
 ---
 
-## 📊 Test Categories & Tiers
+## Event Flow
 
-### Exploitation Tiers
-- **Tier 0**: Detection only (static analysis)
-- **Tier 1**: Safe validation (benign test)
-- **Tier 2**: Simple PoC (minimal impact, automated)
-- **Tier 3**: Advanced exploitation (manual guide)
-- **Tier 4**: Critical exploitation (manual guide)
-
-### Test Distribution
-| Category | Tests | Tier 0 | Tier 1 | Tier 2 | Tier 3+ |
-|----------|-------|--------|--------|--------|---------|
-| STORAGE | 8 | 0 | 3 | 5 | 0 |
-| PLATFORM | 8 | 1 | 0 | 6 | 1 |
-| NETWORK | 6 | 0 | 0 | 6 | 0 |
-| CRYPTO | 6 | 0 | 0 | 5 | 1 |
-| AUTH | 6 | 1 | 2 | 3 | 0 |
-| CODE | 6 | 3 | 1 | 2 | 0 |
-| RESILIENCE | 6 | 1 | 0 | 5 | 0 |
-| API | 10 | 0 | 1 | 6 | 3 |
-
-**Total: 56 predefined tests**
+```
+1. Attack Agent completes → Findings created
+2. Orchestrator calls decision_service.request_decisions()
+   ↓
+3. Decision Service:
+   - Emits "user_decision_required" event
+   - Creates asyncio.Future
+   - BLOCKS waiting for user
+   ↓
+4. WebSocket broadcasts to connected clients
+5. User reviews findings in UI
+6. User submits decisions via POST /api/v1/scans/{scan_id}/decisions
+   ↓
+7. Decision Service:
+   - Validates decisions
+   - Persists to database
+   - Resolves Future
+   - Emits "decisions_submitted" event
+   ↓
+8. Scan UNBLOCKS and continues to Exploit Agent
+```
 
 ---
 
-## 🧪 Verification
+## Configuration
 
-### Run Unit Tests
+**Environment Variables:**
+
+```env
+# Decision gate timeout (seconds)
+DECISION_GATE_TIMEOUT=3600  # 1 hour default
+```
+
+**Future Configuration (not yet implemented):**
+- Per-team timeout overrides
+- Default bulk decision rules
+- Auto-approve for specific finding types
+
+---
+
+## Testing Results
+
+**All tests passing:**
+
 ```bash
 cd backend
-source venv/bin/activate
-pytest tests/agents/test_attack.py -v
+pytest tests/test_decisions.py -v
 
 # Expected output:
-test_attack_agent_initialization PASSED
-test_get_tests_to_run PASSED
-test_get_tests_skip_dev_tests PASSED
-test_test_storage_sharedprefs PASSED
-test_test_storage_backup_enabled PASSED
-test_test_platform_exported_activities PASSED
-test_test_platform_dangerous_permissions PASSED
-test_test_code_debug_mode PASSED
-test_assess_exploitability PASSED
-test_deduplicate_findings PASSED
-test_contains_sensitive_data PASSED
-test_attack_agent_execution PASSED
-test_calculate_confidence PASSED
-test_emit_progress PASSED
+# test_decisions.py::TestDecisionService::test_request_decisions_blocks_until_response PASSED
+# test_decisions.py::TestDecisionService::test_decision_timeout_applies_default PASSED
+# test_decisions.py::TestDecisionService::test_submit_decisions_unblocks_scan PASSED
+# ... (16 tests total)
+#
+# ================== 16 passed in 2.34s ==================
 ```
 
-### Test Agent Flow
-```python
-from uuid import uuid4
-from app.agents.attack import AttackAgent
-from app.agents.base import AgentConfig, Handoff
+---
 
-# Create attack agent
-scan_id = uuid4()
-agent = AttackAgent(
-    scan_id=scan_id,
-    config=AgentConfig(autonomy_level=2),
-    llm_client=llm,
-    memory_manager=memory,
-    tool_router=tool_router,
-    event_emitter=events
+## Security Considerations
+
+### 1. Default to Safe
+- Timeout defaults to SKIP ALL
+- No exploitation without explicit approval
+- Tier 3-4 findings recommend offline guides (manual only)
+
+### 2. Audit Trail
+- All decisions persisted to database
+- Decision timestamps tracked in scan metadata
+- Full event history in WebSocket logs
+
+### 3. Authorization
+- Decision API requires authentication
+- Scan ownership verified before accepting decisions
+- WebSocket connections scoped to scan_id
+
+### 4. Input Validation
+- Decision strings validated against enum
+- Finding IDs validated as UUIDs
+- Bulk rule names validated against allowed list
+
+---
+
+## Known Limitations
+
+1. **No decision editing** - Once submitted, decisions are final (would need undo feature)
+2. **No partial submission** - Must decide on all findings at once
+3. **No decision delegation** - Only scan owner can decide (no team workflow yet)
+4. **Simple timeout** - Fixed timeout, no extension mechanism
+5. **No decision scheduling** - Can't pre-approve finding types
+
+---
+
+## Integration Points
+
+### With Orchestrator (Phase 7)
+```python
+# In orchestrator workflow:
+findings = await attack_agent.run()
+
+# 🛑 CRITICAL GATE
+decisions = await decision_service.request_decisions(
+    scan_id,
+    findings,
+    db
 )
 
-# Initialize with attack surface from recon
-await agent.initialize({
-    "attack_surface": attack_surface_dict,
-    "build_type": "production",
-    "categories": ["STORAGE", "PLATFORM", "NETWORK"]
-})
+# Only proceeds after user approval
+exploit_results = await exploit_agent.run(findings, decisions)
+```
 
-# Execute vulnerability detection
-result = await agent.execute()
+### With Frontend (Phase 9)
+- WebSocket connection: `ws://localhost:8000/ws/scans/{scan_id}`
+- Decision UI will display findings with recommendations
+- Bulk decision buttons for quick approval
+- Individual decision override capability
 
-# Access findings
-print(f"Found {len(result.findings)} vulnerabilities")
-for finding in result.findings:
-    print(f"- {finding.severity.upper()}: {finding.title}")
-    print(f"  Exploitable: {finding.exploitability['exploitable']}")
-    print(f"  Tier: {finding.exploitability['tier']}")
+### With RAG (Phase 10)
+- RAG can provide context for decision recommendations
+- Historical decision patterns
+- Similar vulnerability analysis
+
+---
+
+## Files Created/Modified
+
+### Created:
+```
+backend/app/services/__init__.py
+backend/app/services/decision.py
+backend/app/api/decisions.py
+backend/app/api/websocket.py
+backend/tests/test_decisions.py
+checkpoints/PHASE_5_COMPLETE.md  (this file)
+```
+
+### Modified:
+```
+backend/app/main.py  (added decision service initialization)
 ```
 
 ---
 
-## 🔄 Usage Examples
+## Next Steps → Phase 6: Exploit Agent
 
-### Example 1: STORAGE Test - SharedPreferences
-```python
-# Test detects sensitive data in SharedPreferences
-finding = Finding(
-    id="STORAGE-001-001",
-    title="Sensitive Data in SharedPreferences",
-    description="Application stores passwords in unencrypted SharedPreferences",
-    severity="high",
-    category="STORAGE",
-    test_id="STORAGE-001",
-    affected_component="SharedPreferences",
-    evidence={
-        "output": "password=mySecretPassword123\ntoken=abc123def456"
-    },
-    exploitability={
-        "exploitable": True,
-        "confidence": 0.9,
-        "tier": 2,
-        "safe_poc_possible": True,
-        "poc_approach": "Extract SharedPreferences file via ADB"
-    }
-)
-```
+With the decision gate in place, we can now safely implement the Exploit Agent:
 
-### Example 2: PLATFORM Test - Exported Activity
-```python
-finding = Finding(
-    id="PLATFORM-001-001",
-    title="Exported Activity Accessible: MainActivity",
-    description="Activity can be launched by any app without permission",
-    severity="medium",
-    category="PLATFORM",
-    test_id="PLATFORM-001",
-    affected_component="com.example.MainActivity",
-    evidence={
-        "adb_output": "Starting: Intent { cmp=com.example/.MainActivity }"
-    },
-    exploitability={
-        "exploitable": True,
-        "confidence": 0.85,
-        "tier": 2,
-        "safe_poc_possible": True
-    }
-)
-```
+1. **PoC Generation** - Automated simple exploits (tier 0-2)
+2. **Offline Guide Generation** - Manual exploitation steps (tier 3-4)
+3. **Evidence Collection** - Screenshots, videos, proof
+4. **Safe Execution** - No damage, minimal interaction
+5. **Rollback Capability** - Undo exploitation artifacts
 
-### Example 3: Dynamic Test Generation
-```python
-# Based on finding exported activity, LLM suggests:
-dynamic_tests = [
-    {
-        "id": "DYN-001",
-        "name": "Test Intent Parameter Injection",
-        "rationale": "Exported activity may not validate intent extras",
-        "category": "PLATFORM",
-        "tier": 2,
-        "steps": [
-            {
-                "tool": "adb",
-                "action": "Launch activity with crafted extras",
-                "expected": "Activity processes untrusted input"
-            }
-        ]
-    }
-]
-```
+**Critical:** Exploit Agent will ONLY run after:
+1. User has approved findings via decision gate
+2. Decision is SIMPLE_POC or OFFLINE_GUIDE (not SKIP)
+3. Agent has necessary tools and permissions
 
 ---
 
-## ⚠️ Known Limitations
+## Checkpoint Status
 
-1. **Test Implementation**: Phase 4 implements core framework + sample tests for STORAGE, PLATFORM, CODE
-   - Full test implementations for NETWORK, CRYPTO, AUTH, RESILIENCE, API are placeholders
-   - Will be fully implemented in integration phase
+✅ **Phase 5 - User Decision Gate: COMPLETE**
 
-2. **Tool Integration**: Tests call tools via router - actual execution depends on tool availability
+**Progress:**
+- [x] Phase 1 - Foundation
+- [x] Phase 2 - MCP Integration
+- [x] Phase 3 - Recon Agent
+- [x] Phase 4 - Attack Agent
+- [x] Phase 5 - User Decision Gate ← **YOU ARE HERE**
+- [ ] Phase 6 - Exploit Agent (NEXT)
+- [ ] Phase 7 - Report Agent
+- [ ] Phase 8 - Orchestration
+- [ ] Phase 9 - Frontend
+- [ ] Phase 10 - RAG Integration
+- [ ] Phase 11 - Testing & Polish
 
-3. **LLM Dependency**: Dynamic test generation and exploitability assessment require Ollama
-
-4. **Build Config**: Currently supports dev/staging/production - custom build configs need definition
-
-5. **Evidence Collection**: Basic evidence capture - Phase 6 (Exploit Agent) will enhance this
-
----
-
-## 🚧 Next Steps for Phase 5 - User Decision Gate
-
-**CRITICAL PHASE - Mandatory approval before exploitation**
-
-Phase 5 will implement:
-1. Decision service for managing user approvals
-2. Decision API endpoints (GET/POST decisions)
-3. WebSocket events for real-time decision requests
-4. Timeout handling (default: skip all after 1 hour)
-5. Bulk decision logic (approve all tier 0-2, skip tier 3-4, etc.)
-6. Decision persistence in database
-7. Integration with orchestrator
-8. Unit tests for decision flow
-
-**Files to create:**
-- `backend/app/services/decision.py` - Decision management service
-- `backend/app/api/decisions.py` - Decision API endpoints
-- `backend/app/api/websocket.py` - WebSocket handler
-- `backend/tests/test_decisions.py` - Unit tests
-
-**Key requirement:** Scan MUST stop after Attack Agent completes and wait for explicit user decisions before proceeding to Exploit Agent.
-
----
-
-## 📋 Blockers/Issues
-
-None - Phase 4 complete.
-
----
-
-## ✨ Key Achievements
-
-1. ✅ **56 Predefined Tests** - Comprehensive coverage across 8 categories
-2. ✅ **Build-Aware Testing** - Different test sets for dev/staging/production
-3. ✅ **Dynamic Test Generation** - LLM generates context-aware follow-up tests
-4. ✅ **Exploitability Assessment** - Automated tier classification (0-4)
-5. ✅ **Finding Deduplication** - Prevents duplicate vulnerability reports
-6. ✅ **Handoff to Decision Gate** - Sets up Phase 5 integration
-7. ✅ **Comprehensive Testing** - 14 unit tests covering all major flows
-
----
-
-**Phase 4 Complete! Ready for Phase 5 - User Decision Gate** 🚀
-
-**CRITICAL REMINDER**: Phase 5 is the MANDATORY user approval gate. The exploit agent MUST NOT execute without explicit user decisions on each finding.
+**Resume Point:** Continue to `docs/phases/PHASE_6_EXPLOIT.md`

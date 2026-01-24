@@ -6,7 +6,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
 from .core.database import init_db, close_db
-from .api import auth, devices, apks, scans
+from .core.events import EventEmitter
+from .api import auth, devices, apks, scans, decisions, websocket
+from . import services
 
 
 @asynccontextmanager
@@ -17,6 +19,17 @@ async def lifespan(app: FastAPI):
     """
     # Startup
     await init_db()
+
+    # Initialize event emitter
+    event_emitter = EventEmitter()
+    app.state.event_emitter = event_emitter
+
+    # Initialize decision service
+    services.decision.decision_service = services.decision.DecisionService(event_emitter)
+
+    # Initialize WebSocket events
+    from .api.websocket import initialize_websocket_events
+    initialize_websocket_events(event_emitter)
 
     # Initialize MCP tools
     from .mcp.registry import initialize_mcp_tools
@@ -57,6 +70,8 @@ app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(devices.router, prefix="/api/v1/devices", tags=["Devices"])
 app.include_router(apks.router, prefix="/api/v1/apks", tags=["APKs"])
 app.include_router(scans.router, prefix="/api/v1/scans", tags=["Scans"])
+app.include_router(decisions.router, prefix="/api/v1", tags=["Decisions"])
+app.include_router(websocket.router, tags=["WebSocket"])
 
 
 @app.get("/health")
