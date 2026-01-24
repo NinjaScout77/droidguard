@@ -11,6 +11,7 @@ load_dotenv(env_path)
 
 import asyncio
 import pytest
+import re
 from typing import AsyncGenerator
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
@@ -20,7 +21,8 @@ from app.core.database import Base, get_db
 from app.core.config import settings
 
 # Test database URL (use a separate test database)
-TEST_DATABASE_URL = settings.DATABASE_URL.replace("/droidguard", "/droidguard_test")
+# Only replace the database name at the end of the URL, not in the username
+TEST_DATABASE_URL = re.sub(r'/droidguard$', '/droidguard_test', settings.DATABASE_URL)
 
 # Create test engine
 test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)

@@ -23,7 +23,9 @@ from app.core.config import settings
 
 
 # Test database URL (use separate test database)
-TEST_DATABASE_URL = settings.DATABASE_URL.replace("/droidguard", "/droidguard_test")
+# Only replace the database name at the end of the URL, not in the username
+import re
+TEST_DATABASE_URL = re.sub(r'/droidguard$', '/droidguard_test', settings.DATABASE_URL)
 
 
 @pytest_asyncio.fixture(scope="session")

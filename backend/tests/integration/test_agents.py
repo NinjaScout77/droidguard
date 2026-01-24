@@ -11,7 +11,7 @@ class TestReconAgent:
     async def test_recon_agent_initialization(self):
         """Test Recon Agent initializes correctly."""
         from app.agents.recon import ReconAgent
-        from app.schemas.agent import AgentConfig
+        from app.agents.base import AgentConfig
 
         config = AgentConfig(
             llm_model="qwen2.5-coder:7b",
@@ -53,7 +53,7 @@ class TestReconAgent:
     async def test_recon_agent_output_structure(self):
         """Test Recon Agent returns expected output structure."""
         from app.agents.recon import ReconAgent
-        from app.schemas.agent import AgentResult
+        from app.agents.base import AgentResult
 
         # This would test with a real APK or mock
         # Verify output has required fields
@@ -67,7 +67,7 @@ class TestAttackAgent:
     async def test_attack_agent_initialization(self):
         """Test Attack Agent initializes correctly."""
         from app.agents.attack import AttackAgent
-        from app.schemas.agent import AgentConfig
+        from app.agents.base import AgentConfig
 
         config = AgentConfig(
             llm_model="qwen2.5-coder:7b",
@@ -109,7 +109,7 @@ class TestAttackAgent:
     async def test_attack_agent_finding_generation(self):
         """Test Attack Agent generates findings."""
         from app.agents.attack import AttackAgent
-        from app.schemas.agent import AgentConfig
+        from app.agents.base import AgentConfig
 
         config = AgentConfig(categories=["STORAGE"])
 
@@ -131,7 +131,7 @@ class TestExploitAgent:
     async def test_exploit_agent_initialization(self):
         """Test Exploit Agent initializes correctly."""
         from app.agents.exploit import ExploitAgent
-        from app.schemas.agent import AgentConfig
+        from app.agents.base import AgentConfig
 
         config = AgentConfig(
             llm_model="qwen2.5-coder:7b"
@@ -219,7 +219,7 @@ class TestReportAgent:
     async def test_report_agent_initialization(self):
         """Test Report Agent initializes correctly."""
         from app.agents.report import ReportAgent
-        from app.schemas.agent import AgentConfig
+        from app.agents.base import AgentConfig
 
         config = AgentConfig(
             formats=["markdown", "html"]
