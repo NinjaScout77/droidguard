@@ -114,35 +114,56 @@ DroidGuard AI is an **autonomous security testing platform** for Android applica
 
 ### Installation
 
+**Automated Setup (Recommended):**
+
 ```bash
 # Clone repository
 git clone https://github.com/your-org/droidguard-ai.git
 cd droidguard-ai
 
-# Copy environment file
-cp .env.example .env
-# Edit .env with your settings
+# Run automated setup script
+./setup_dev.sh
+```
 
-# Start services
-docker-compose up -d
+This script automatically:
+- Starts Docker services (PostgreSQL, Redis, MobSF, Qdrant)
+- Creates Python virtual environments for backend and CLI
+- Installs all dependencies
+- Runs database migrations
+- Sets up the CLI package
 
-# Install backend dependencies
+**Manual Setup:**
+
+```bash
+# Clone repository
+git clone https://github.com/your-org/droidguard-ai.git
+cd droidguard-ai
+
+# Start Docker services
+docker compose up -d
+
+# Backend setup
 cd backend
-python -m venv venv
+python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-
-# Run migrations
 alembic upgrade head
+uvicorn app.main:app --reload --port 8000
 
-# Start backend
-uvicorn app.main:app --reload
-
-# In another terminal - Start frontend
+# Frontend setup (new terminal)
 cd frontend
 npm install
 npm run dev
+
+# CLI setup (optional)
+cd cli
+python3 -m venv venv
+source venv/bin/activate
+pip install -e .
+droidguard --help
 ```
+
+**Note for macOS users**: Use virtual environments due to PEP 668 restrictions.
 
 ### First Scan
 

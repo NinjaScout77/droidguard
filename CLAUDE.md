@@ -112,6 +112,109 @@ Get MobSF API key: `docker exec droidguard-mobsf cat /home/mobsf/.MobSF/secret`
 
 ---
 
+## DEVELOPMENT SETUP
+
+### Quick Start (Automated)
+
+Run the setup script to automatically configure all components:
+
+```bash
+./setup_dev.sh
+```
+
+This script will:
+1. Start Docker services (PostgreSQL, Redis, MobSF, Qdrant)
+2. Create Python virtual environments for backend and CLI
+3. Install all dependencies
+4. Run database migrations
+5. Install CLI package
+6. Install frontend npm packages
+
+### Manual Setup
+
+If you prefer manual setup or need to set up individual components:
+
+#### Backend
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+#### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:3000
+```
+
+#### CLI
+```bash
+cd cli
+python3 -m venv venv
+source venv/bin/activate
+pip install -e .
+droidguard --help
+```
+
+### Running Services
+
+After setup, start services in separate terminals:
+
+**Terminal 1 - Backend:**
+```bash
+cd backend
+source venv/bin/activate
+uvicorn app.main:app --reload --port 8000
+```
+
+**Terminal 2 - Frontend:**
+```bash
+cd frontend
+npm run dev
+```
+
+**Terminal 3 - CLI:**
+```bash
+cd cli
+source venv/bin/activate
+droidguard scan list
+```
+
+### Access Points
+- Backend API: http://localhost:8000
+- API Documentation: http://localhost:8000/docs
+- Frontend UI: http://localhost:3000
+- MobSF: http://localhost:8001
+
+### Troubleshooting
+
+**macOS PEP 668 Error:**
+If you see "externally-managed-environment" error, use virtual environments as shown above.
+
+**Docker Services Not Running:**
+```bash
+docker compose up -d
+docker compose ps
+```
+
+**Database Connection Failed:**
+Ensure PostgreSQL is ready:
+```bash
+docker exec droidguard-postgres pg_isready -U droidguard
+```
+
+**MobSF/Qdrant "Unhealthy" Status:**
+Both services are working if they respond to requests. The healthcheck paths in docker-compose.yml may be incorrect but services are functional:
+- MobSF: `curl http://localhost:8001/` (returns 401 - requires API key)
+- Qdrant: `curl http://localhost:6333/` (returns version info)
+
+---
+
 ## CRITICAL: HOW TO USE THIS DOCUMENTATION
 
 ### Step 1: Check for Existing Progress
