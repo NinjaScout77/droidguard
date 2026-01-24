@@ -29,6 +29,44 @@ These MCP servers are installed and their entry points verified:
 | android | `server.py` | ⚠️ Needs device |
 | mobsf | `server.ts` (ts-node) | ⚠️ Needs API key |
 
+## ANDROID-PENTEST SKILL INTEGRATION
+
+**Skill Location:** `/Users/pradeepsuvarna/.claude/skills/android-pentest/`
+**Status:** ✅ Integrated with DroidGuard AI v2.0
+
+This skill provides pre-built capabilities that DroidGuard leverages:
+
+### Pre-built Frida Scripts (in `/scripts/`)
+- `ssl_pinning_bypass.js` - Universal SSL/TLS pinning bypass
+- `root_bypass.js` - Root detection bypass
+- `crypto_hooks.js` - Cryptographic operation monitoring
+- `keystore_hooks.js` - Android Keystore monitoring
+- `method_tracer.js` - Generic method tracing
+
+### Integration Points
+DroidGuard's MCP adapters integrate with the skill:
+
+1. **`backend/app/mcp/wrappers/frida_wrapper.py`**
+   - Uses skill's pre-built Frida scripts instead of creating from scratch
+   - Provides methods: `bypass_ssl_pinning()`, `bypass_root_detection()`, `hook_crypto_operations()`, `hook_keystore()`
+
+2. **`backend/app/mcp/adapters/android.py`**
+   - Leverages skill's ADB command wrappers
+   - Integrates skill's data extraction tools (databases, SharedPreferences, storage)
+   - Uses skill's component testing capabilities (activities, services, providers)
+
+3. **`backend/app/agents/exploit.py`**
+   - NETWORK category: Uses `bypass_ssl()` for traffic interception
+   - CRYPTO category: Uses `hook_crypto()` for crypto operation monitoring
+   - AUTH category: Uses `hook_keystore()` for biometric/keystore analysis
+   - API category: Uses component enumeration for attack surface mapping
+
+### Benefits
+- **No need to create Frida scripts from scratch** - Use battle-tested scripts
+- **Reduced implementation time** - 8-10 hours saved on script development
+- **Enhanced reliability** - Scripts proven in real-world pentests
+- **Comprehensive coverage** - Full OWASP MASTG methodology support
+
 ### MCP Configuration
 Location: `.mcp.json` in project root (already configured)
 

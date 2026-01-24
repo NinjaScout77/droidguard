@@ -979,3 +979,184 @@ pip install semgrep
 brew install nuclei  # macOS
 # or go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
 ```
+
+---
+
+## 13. ANDROID-PENTEST SKILL INTEGRATION
+
+### Overview
+
+DroidGuard AI v2.0 integrates with the **android-pentest skill** to leverage battle-tested Android security testing capabilities instead of creating scripts from scratch.
+
+**Skill Location:** `/Users/pradeepsuvarna/.claude/skills/android-pentest/`
+**Source:** https://github.com/hardw00t/ai-security-arsenal
+
+### Pre-built Frida Scripts
+
+The skill provides production-ready Frida scripts located in `/scripts/`:
+
+| Script | Purpose | Used By |
+|--------|---------|---------|
+| `ssl_pinning_bypass.js` | Universal SSL/TLS pinning bypass (SSLContext, TrustManager, OkHttp) | NETWORK exploitation |
+| `root_bypass.js` | Root detection bypass (file checks, Build.TAGS, RootBeer, SafetyNet) | General security |
+| `crypto_hooks.js` | Crypto operation monitoring (Cipher, KeyGenerator, MessageDigest) | CRYPTO exploitation |
+| `keystore_hooks.js` | Android Keystore monitoring (keys, biometric auth) | AUTH exploitation |
+| `method_tracer.js` | Generic method call tracing | CODE debugging |
+
+### Integration Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    DroidGuard Exploit Agent                      │
+│                                                                  │
+│  Category: NETWORK                                              │
+│       │                                                          │
+│       ▼                                                          │
+│  frida_wrapper.bypass_ssl_pinning()                             │
+│       │                                                          │
+│       ▼                                                          │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │  FridaWrapper                                            │  │
+│  │  - Locates: /Users/.../android-pentest/scripts/         │  │
+│  │  - Injects: ssl_pinning_bypass.js                        │  │
+│  │  - Returns: Bypass result + hooked methods               │  │
+│  └──────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Integration Code Examples
+
+#### FridaWrapper Integration (backend/app/mcp/wrappers/frida_wrapper.py)
+
+```python
+class FridaWrapper(MCPAdapter):
+    """Frida wrapper with android-pentest skill integration."""
+
+    SKILL_SCRIPTS_PATH = Path("/Users/pradeepsuvarna/.claude/skills/android-pentest/scripts")
+
+    def get_skill_script_path(self, script_name: str) -> Optional[str]:
+        """Get path to android-pentest skill's pre-built script."""
+        script_path = self.SKILL_SCRIPTS_PATH / script_name
+        return str(script_path) if script_path.exists() else None
+
+    async def bypass_ssl_pinning(self, package: str, device: str = "usb") -> Dict[str, Any]:
+        """Bypass SSL pinning using skill's universal bypass script."""
+        script_path = self.get_skill_script_path("ssl_pinning_bypass.js")
+        if not script_path:
+            return {"success": False, "error": "Script not found"}
+
+        return await self._inject_script(
+            package=package,
+            script_path=script_path,
+            device=device
+        )
+
+    async def hook_crypto_operations(self, package: str, device: str = "usb") -> Dict[str, Any]:
+        """Hook crypto operations using skill's crypto_hooks.js."""
+        script_path = self.get_skill_script_path("crypto_hooks.js")
+        return await self._inject_script(package=package, script_path=script_path, device=device)
+```
+
+#### Exploit Agent Integration (backend/app/agents/exploit.py)
+
+```python
+async def _exploit_network(self, finding: Dict, poc_code: str) -> ExploitResult:
+    """Exploit network vulnerability using android-pentest skill."""
+    package_name = finding.get("affected_component", "").split("/")[0]
+
+    # Use skill's SSL pinning bypass
+    result = await self.tools.call(
+        tool="frida-wrapper",
+        method="bypass_ssl",
+        params={"package": package_name}
+    )
+
+    if result.get("success"):
+        return ExploitResult(
+            finding_id=finding["id"],
+            success=True,
+            evidence={
+                "ssl_bypass": True,
+                "frida_output": result.get("stdout", "")
+            },
+            execution_log="SSL pinning bypassed using android-pentest skill. Traffic interception ready."
+        )
+```
+
+### Available Methods
+
+#### Frida Wrapper Methods (all use skill scripts)
+
+```python
+# SSL/TLS Testing
+await frida_wrapper.bypass_ssl_pinning(package, device)
+
+# Root Detection
+await frida_wrapper.bypass_root_detection(package, device)
+
+# Cryptography Analysis
+await frida_wrapper.hook_crypto_operations(package, device)
+
+# Authentication/Keystore
+await frida_wrapper.hook_keystore(package, device)
+
+# Method Tracing
+await frida_wrapper.trace_methods(package, class_pattern, method_pattern, device)
+```
+
+#### Android MCP Methods (leverage skill's capabilities)
+
+```python
+# Data Extraction
+await android_mcp.call("dump_databases", {"package": pkg})
+await android_mcp.call("dump_shared_prefs", {"package": pkg})
+await android_mcp.call("dump_internal_storage", {"package": pkg})
+await android_mcp.call("dump_external_storage", {"package": pkg})
+
+# Component Testing
+await android_mcp.call("list_exported_components", {"package": pkg})
+await android_mcp.call("launch_activity", {"package": pkg, "activity": ".MainActivity", "extras": {...}})
+await android_mcp.call("query_content_provider", {"uri": "content://com.app.provider/data"})
+await android_mcp.call("send_broadcast", {"action": "com.app.ACTION", "extras": {...}})
+
+# App Management
+await android_mcp.call("get_app_info", {"package": pkg})
+await android_mcp.call("execute_adb_command", {"command": "shell am start ..."})
+```
+
+### Exploit Agent Category Mapping
+
+| Category | Skill Capability | Integration Method |
+|----------|------------------|-------------------|
+| STORAGE | Data extraction tools | `dump_databases()`, `dump_shared_prefs()` |
+| PLATFORM | Component testing | `list_exported_components()`, `launch_activity()` |
+| NETWORK | SSL bypass | `bypass_ssl_pinning()` via `ssl_pinning_bypass.js` |
+| CRYPTO | Crypto monitoring | `hook_crypto_operations()` via `crypto_hooks.js` |
+| AUTH | Keystore analysis | `hook_keystore()` via `keystore_hooks.js` |
+| CODE | Frida attachment | `inject_script()` with custom/skill scripts |
+| API | Component enumeration | `list_exported_components()` for IPC attacks |
+| RESILIENCE | Root bypass | `bypass_root_detection()` via `root_bypass.js` |
+
+### Benefits of Skill Integration
+
+1. **No Script Development from Scratch** - 8-10 hours saved
+2. **Battle-Tested Scripts** - Proven in real-world pentests
+3. **OWASP MASTG Compliance** - Scripts follow security testing standards
+4. **Maintained by Community** - Updates from ai-security-arsenal repo
+5. **Comprehensive Coverage** - Handles edge cases we might miss
+
+### Configuration
+
+No additional configuration needed. The skill scripts are referenced directly via filesystem paths:
+
+```python
+SKILL_SCRIPTS_PATH = Path("/Users/pradeepsuvarna/.claude/skills/android-pentest/scripts")
+```
+
+### Future Enhancements
+
+When the skill provides MCP tool endpoints:
+1. Replace filesystem path access with MCP tool calls
+2. Add version checking for script compatibility
+3. Support remote skill repositories
+4. Enable skill script hot-reloading
