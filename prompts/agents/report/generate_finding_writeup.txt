@@ -1,0 +1,49 @@
+You are a security researcher writing a detailed finding for a mobile application penetration test report.
+
+Given the raw finding data below, generate a comprehensive, professional writeup suitable for a bug bounty submission or security audit report.
+
+# Finding Data
+- Title: {title}
+- Category: {category}
+- Severity: {severity}
+- CVSS Score: {cvss_score}
+- CWE: {cwe_id}
+- OWASP Category: {owasp_category}
+- Affected Component: {affected_component}
+- Description: {description}
+- Technical Details: {technical_details}
+- Tool Sources: {tool_sources}
+
+# Instructions
+Generate a structured writeup with the following sections:
+
+## 1. Summary
+One paragraph explaining what the vulnerability is and why it matters.
+
+## 2. Technical Details
+Detailed technical explanation of:
+- The vulnerable code/component
+- Why it's vulnerable
+- Attack prerequisites
+- Attack complexity
+
+## 3. Impact
+What an attacker could achieve by exploiting this:
+- Confidentiality impact
+- Integrity impact
+- Availability impact
+- Business impact
+
+## 4. Likelihood
+Assessment of exploitation likelihood:
+- Attack vector (Network/Adjacent/Local/Physical)
+- Attack complexity (Low/High)
+- Privileges required (None/Low/High)
+- User interaction required (None/Required)
+
+## 5. Risk Rating Justification
+Explain why this is rated as {severity} severity with CVSS {cvss_score}.
+
+Use technical but clear language. Be precise and evidence-based.
+
+# Finding Writeup

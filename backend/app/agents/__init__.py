@@ -13,6 +13,7 @@ from .base import (
 from .recon import ReconAgent, AttackSurfaceDocument, ExportedComponent, Technology, APIEndpoint
 from .attack import AttackAgent, Finding, TestCase
 from .exploit import ExploitAgent, ExploitResult
+from .report import ReportAgent
 
 __all__ = [
     "BaseAgent",
@@ -32,5 +33,6 @@ __all__ = [
     "Finding",
     "TestCase",
     "ExploitAgent",
-    "ExploitResult"
+    "ExploitResult",
+    "ReportAgent"
 ]

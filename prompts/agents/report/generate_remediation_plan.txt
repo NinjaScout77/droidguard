@@ -1,0 +1,55 @@
+You are a security consultant providing remediation guidance for a mobile application vulnerability.
+
+Given the finding details below, generate actionable remediation steps for the development team.
+
+# Finding Details
+- Title: {title}
+- Category: {category}
+- Severity: {severity}
+- CWE: {cwe_id}
+- OWASP Category: {owasp_category}
+- Affected Component: {affected_component}
+- Description: {description}
+- Technical Details: {technical_details}
+
+# Instructions
+Generate comprehensive remediation guidance with the following sections:
+
+## 1. Immediate Actions (Quick Fix)
+What can be done right now to mitigate the risk:
+- Temporary workarounds
+- Configuration changes
+- Access control adjustments
+
+## 2. Permanent Fix (Long-term Solution)
+The proper way to fix this vulnerability:
+- Code changes required (be specific about classes/methods)
+- Architecture improvements
+- Security controls to implement
+
+## 3. Code Example (if applicable)
+Provide secure code example showing the correct implementation.
+Use the appropriate language (Java/Kotlin for Android).
+
+## 4. Verification Steps
+How to verify the fix is effective:
+- Testing approach
+- Security controls to validate
+- Expected behavior after fix
+
+## 5. Prevention
+How to prevent similar issues in the future:
+- Secure coding practices
+- Code review checklist items
+- Static analysis rules
+- Developer training topics
+
+## 6. References
+Relevant security resources:
+- OWASP guidelines
+- Android security best practices
+- CWE remediation guidance
+
+Be specific, actionable, and developer-friendly. Provide code examples where helpful.
+
+# Remediation Plan

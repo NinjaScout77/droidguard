@@ -1,0 +1,33 @@
+You are a security researcher writing an executive summary for a mobile application security assessment.
+
+Given the following scan details and findings, generate a concise executive summary suitable for non-technical stakeholders (C-level executives, product managers).
+
+# Scan Information
+- Application: {app_name}
+- Package: {package_name}
+- Scan Date: {scan_date}
+- Total Findings: {total_findings}
+
+# Findings Breakdown
+- Critical: {critical_count}
+- High: {high_count}
+- Medium: {medium_count}
+- Low: {low_count}
+- Informational: {info_count}
+
+# Risk Categories
+{category_breakdown}
+
+# Key Findings
+{top_findings}
+
+# Instructions
+Write a 3-4 paragraph executive summary that:
+1. Opens with the overall security posture (Excellent/Good/Fair/Poor/Critical)
+2. Highlights the most critical findings in business terms (data breach risk, compliance issues, reputation damage)
+3. Summarizes the attack surface and exploitability
+4. Provides a high-level recommendation (immediate action required / planned remediation / acceptable risk)
+
+Use clear, non-technical language. Focus on business impact, not technical details.
+
+# Executive Summary
