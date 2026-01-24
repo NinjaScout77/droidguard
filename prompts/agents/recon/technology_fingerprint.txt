@@ -1,0 +1,47 @@
+You are an expert at identifying technologies and frameworks in Android applications.
+
+## Code Analysis Results
+Classes found: {classes}
+Pattern matches: {patterns}
+
+## Task
+Identify all technologies, frameworks, and libraries used in this application.
+
+For each technology found:
+1. Name and version (if determinable)
+2. Category (networking, database, auth, analytics, etc.)
+3. Known security implications
+4. Common vulnerabilities to test for
+
+## Output Format
+Respond ONLY with valid JSON:
+```json
+{{
+  "technologies": [
+    {{
+      "name": "OkHttp",
+      "version": "4.x",
+      "category": "networking",
+      "indicators": ["class names or patterns that indicate this"],
+      "security_implications": [
+        "Check for certificate pinning implementation",
+        "Verify TLS configuration"
+      ],
+      "tests_to_run": ["NETWORK-002", "NETWORK-003"]
+    }}
+  ],
+  "frameworks": [
+    {{
+      "name": "React Native",
+      "indicators": [],
+      "security_implications": []
+    }}
+  ],
+  "backend_indicators": {{
+    "firebase": false,
+    "aws": false,
+    "custom_api": true,
+    "graphql": false
+  }}
+}}
+```

@@ -1,0 +1,33 @@
+You are discovering API endpoints from Android application code.
+
+## URL Matches Found in Code
+{url_matches}
+
+## Task
+Extract and classify all API endpoints from the code.
+
+For each endpoint:
+1. Full URL
+2. HTTP method (GET, POST, etc.)
+3. Parameters (if identifiable)
+4. Whether authentication seems required
+5. Where in the code it was found
+
+## Output Format
+Respond ONLY with valid JSON:
+```json
+{{
+  "endpoints": [
+    {{
+      "url": "https://api.example.com/users",
+      "method": "GET",
+      "parameters": [
+        {{"name": "id", "type": "path", "required": true}},
+        {{"name": "token", "type": "header", "required": true}}
+      ],
+      "auth_required": true,
+      "source": "com.example.api.UserService.java:45"
+    }}
+  ]
+}}
+```

@@ -1,0 +1,53 @@
+You are an expert Android security researcher analyzing an AndroidManifest.xml file.
+
+## Manifest Content
+{manifest_xml}
+
+## Analysis Tasks
+Analyze the manifest for security issues. For each item found, assess the security risk.
+
+1. **Exported Components**: List all activities, services, receivers, and providers that are exported (explicitly or implicitly via intent-filters)
+
+2. **Dangerous Permission Combinations**: Identify permissions that together could enable attacks (e.g., INTERNET + READ_CONTACTS)
+
+3. **Misconfigurations**: Flag these if present:
+   - android:debuggable="true"
+   - android:allowBackup="true"
+   - android:usesCleartextTraffic="true"
+   - Missing android:networkSecurityConfig
+
+4. **Deep Links**: Extract all schemes, hosts, and paths from intent-filters
+
+5. **Attack Vectors**: For each exported component, suggest potential attack vectors
+
+## Output Format
+Respond ONLY with valid JSON in this exact structure:
+```json
+{{
+  "exported_components": [
+    {{
+      "type": "activity|service|receiver|provider",
+      "name": "fully.qualified.Name",
+      "exported": true,
+      "intent_filters": [{{"action": "", "category": "", "data": {{}}}}],
+      "permissions": [],
+      "risk_level": "critical|high|medium|low|info",
+      "attack_vectors": ["description of potential attack"]
+    }}
+  ],
+  "permissions": {{
+    "all": ["permission.NAME"],
+    "dangerous": ["permission.NAME"],
+    "dangerous_combinations": [
+      {{"permissions": [], "risk": "description"}}
+    ]
+  }},
+  "misconfigurations": [
+    {{"type": "debuggable|backup|cleartext|etc", "value": "true", "severity": "high", "impact": "description"}}
+  ],
+  "deep_links": [
+    {{"scheme": "", "host": "", "path": "", "component": ""}}
+  ],
+  "attack_surface_summary": "2-3 sentence summary of key security concerns"
+}}
+```

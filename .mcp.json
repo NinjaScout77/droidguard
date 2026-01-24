@@ -1,0 +1,64 @@
+{
+  "mcpServers": {
+    "apktool": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/apktool-mcp-server/venv/bin/python",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/apktool-mcp-server/apktool_mcp_server.py"
+      ]
+    },
+    "ghidra": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/ghidramcp/venv/bin/python",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/ghidramcp/ghidra_server.py"
+      ]
+    },
+    "ghidra-laurie": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/lauriewired-ghidramcp/venv/bin/python",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/lauriewired-ghidramcp/bridge_mcp_ghidra.py"
+      ]
+    },
+    "apk-security": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/APK-Security-Guard-MCP-Suite/venv/bin/python",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/APK-Security-Guard-MCP-Suite/CrossValidation_APKAnalysis.py"
+      ]
+    },
+    "phone": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/phone-mcp/venv/bin/python",
+      "args": [
+        "-m",
+        "phone_mcp"
+      ]
+    },
+    "android": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/android-mcp-server/venv/bin/python",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/android-mcp-server/server.py"
+      ]
+    },
+    "mobile": {
+      "command": "node",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/mobile-mcp/lib/index.js"
+      ]
+    },
+    "phonepi": {
+      "command": "node",
+      "args": [
+        "/Users/pradeepsuvarna/.claude/skills/phonepi-mcp/server/src/index.js"
+      ]
+    },
+    "mobsf": {
+      "command": "npx",
+      "args": [
+        "ts-node",
+        "/Users/pradeepsuvarna/.claude/skills/mobsf-mcp-server/server.ts"
+      ],
+      "env": {
+        "MOBSF_URL": "http://localhost:8001",
+        "MOBSF_API_KEY": "#v@50(ar39vqvx!wflhxu55__9pghj=n1w9z45z#03o=l$^2tt"
+      }
+    }
+  }
+}

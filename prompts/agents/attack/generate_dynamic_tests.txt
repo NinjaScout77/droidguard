@@ -1,0 +1,44 @@
+You are generating additional security tests based on a discovery.
+
+## Previous Test
+{test}
+
+## Test Result
+{result}
+
+## Current Attack Surface Knowledge
+{attack_surface}
+
+## Task
+Based on what we just discovered, generate additional targeted tests that could reveal related vulnerabilities.
+
+Rules:
+1. Only generate tests that are directly relevant to the discovery
+2. Each test must be actionable with available tools (frida, adb, jadx, semgrep)
+3. Prioritize tests that could escalate the severity
+4. Don't duplicate existing tests
+5. Maximum 3 dynamic tests per discovery
+
+## Output Format
+```json
+{{
+  "dynamic_tests": [
+    {{
+      "id": "DYN-001",
+      "name": "Test Name",
+      "rationale": "Why this test based on the discovery",
+      "category": "STORAGE|PLATFORM|NETWORK|CRYPTO|AUTH|CODE|API",
+      "tier": 1,
+      "description": "Detailed test description",
+      "steps": [
+        {{
+          "tool": "frida|adb|jadx|semgrep",
+          "action": "description of what to do",
+          "expected": "what indicates vulnerability exists"
+        }}
+      ]
+    }}
+  ],
+  "reasoning": "explanation of why these tests are suggested"
+}}
+```

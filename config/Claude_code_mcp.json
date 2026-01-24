@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "android-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/android-mcp-server/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/android-mcp-server/main.py"]
+    },
+    "mobsf-mcp": {
+      "command": "node",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/mobsf-mcp-server/index.js"],
+      "env": {
+        "MOBSF_URL": "http://localhost:8001"
+      }
+    },
+    "apktool-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/apktool-mcp-server/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/apktool-mcp-server/main.py"]
+    },
+    "ghidra-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/lauriewired-ghidramcp/venv/bin/python",
+      "args": ["-m", "ghidra_mcp"],
+      "env": {
+        "GHIDRA_MCP_HOST": "127.0.0.1",
+        "GHIDRA_MCP_PORT": "8080"
+      }
+    },
+    "apk-security-guard": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/APK-Security-Guard-MCP-Suite/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/APK-Security-Guard-MCP-Suite/main.py"]
+    },
+    "mobile-mcp": {
+      "command": "node",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/mobile-mcp/index.js"]
+    },
+    "phone-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/phone-mcp/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/phone-mcp/main.py"]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "mcpServers": {
+    "android-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/android-mcp-server/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/android-mcp-server/main.py"],
+      "env": {}
+    },
+    "mobsf-mcp": {
+      "command": "node",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/mobsf-mcp-server/index.js"],
+      "env": {
+        "MOBSF_URL": "http://localhost:8001",
+        "MOBSF_API_KEY": ""
+      }
+    },
+    "apktool-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/apktool-mcp-server/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/apktool-mcp-server/main.py"],
+      "env": {}
+    },
+    "ghidra-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/ghidramcp/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/ghidramcp/bridge.py"],
+      "env": {
+        "GHIDRA_INSTALL_DIR": "/Users/pradeepsuvarna/Applications/ghidra"
+      }
+    },
+    "ghidra-mcp-laurie": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/lauriewired-ghidramcp/venv/bin/python",
+      "args": ["-m", "ghidra_mcp"],
+      "env": {
+        "GHIDRA_MCP_HOST": "127.0.0.1",
+        "GHIDRA_MCP_PORT": "8080"
+      }
+    },
+    "apk-security-guard": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/APK-Security-Guard-MCP-Suite/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/APK-Security-Guard-MCP-Suite/main.py"],
+      "env": {}
+    },
+    "mobile-mcp": {
+      "command": "node",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/mobile-mcp/index.js"],
+      "env": {}
+    },
+    "phone-mcp": {
+      "command": "/Users/pradeepsuvarna/.claude/skills/phone-mcp/venv/bin/python",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/phone-mcp/main.py"],
+      "env": {}
+    },
+    "phonepi-mcp": {
+      "command": "node",
+      "args": ["/Users/pradeepsuvarna/.claude/skills/phonepi-mcp/server/index.js"],
+      "env": {}
+    }
+  }
+}
