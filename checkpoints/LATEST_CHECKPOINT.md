@@ -1,342 +1,455 @@
-# Phase 5 Complete - User Decision Gate
+# Phase 6 Complete - Exploit Agent
 
 **Date:** 2026-01-24
 **Status:** ✅ COMPLETE
-**Git Tag:** v0.5.0
+**Git Tag:** v0.6.0
 
 ---
 
 ## Overview
 
-Phase 5 implements the **CRITICAL USER DECISION GATE** - the mandatory approval checkpoint before any exploitation occurs. This ensures users maintain full control over what automated actions DroidGuard AI performs.
+Phase 6 implements the **Exploit Agent** - a controlled, tier-based exploitation system that generates proof-of-concept (PoC) code and offline guides based on user-approved findings.
+
+**CRITICAL SECURITY CONTROL**: This agent ONLY operates on findings explicitly approved by users in the Decision Gate (Phase 5).
 
 ---
 
 ## What Was Built
 
-### 1. Decision Service (`backend/app/services/decision.py`)
+### 1. Exploit Agent (`backend/app/agents/exploit.py`)
 
-**Core functionality for managing user decision workflow:**
-
-- **`request_decisions()`** - CRITICAL blocking method
-  - Pauses scan execution until user responds
-  - Emits `user_decision_required` WebSocket event
-  - Implements timeout with safe default (skip all)
-  - Returns map of finding_id → ExploitDecision
-
-- **`submit_decisions()`** - Accepts user decisions
-  - Validates decision strings
-  - Persists to database
-  - Emits `decisions_submitted` event
-  - Resolves asyncio.Future to unblock scan
-
-- **`apply_bulk_decision()`** - Bulk decision rules
-  - `skip_all` - Skip all findings
-  - `approve_safe` - Approve tier 0-2, skip tier 3-4
-  - `approve_tier_0_1` - Approve tier 0-1, skip tier 2+
-  - `skip_tier_3_4` - Skip tier 3-4, manual for others
-
-- **Timeout Handling**
-  - Default: 1 hour (configurable via `DECISION_GATE_TIMEOUT`)
-  - On timeout: defaults to SKIP ALL (safest option)
-  - Emits `decision_timeout` event
-
-### 2. Decision API (`backend/app/api/decisions.py`)
-
-**REST endpoints for decision management:**
-
-```
-GET  /api/v1/scans/{scan_id}/decisions
-  → Get pending decision request
-
-POST /api/v1/scans/{scan_id}/decisions
-  → Submit user decisions (unblocks scan)
-
-POST /api/v1/scans/{scan_id}/decisions/bulk
-  → Apply bulk decision rule
-
-GET  /api/v1/scans/{scan_id}/findings/{finding_id}
-  → Get detailed finding information
-```
-
-**Request/Response Models:**
-- `DecisionRequest` - Map of finding_id → decision
-- `BulkDecisionRequest` - Bulk rule name
-- `DecisionResponse` - Confirmation with count
-
-### 3. WebSocket Handler (`backend/app/api/websocket.py`)
-
-**Real-time event broadcasting:**
-
-- **ConnectionManager** - Manages WebSocket connections
-  - Multiple clients per scan_id
-  - Dead connection cleanup
-  - Scan-specific broadcasting
-
-- **WebSocket Endpoint:** `/ws/scans/{scan_id}`
-  - Connection confirmation
-  - Ping/pong keepalive
-  - Event subscription
-
-- **Event Listeners:**
-  - `agent_progress` - Agent status updates
-  - `finding_discovered` - New finding detected
-  - `user_decision_required` - **CRITICAL GATE**
-  - `decisions_submitted` - User responded
-  - `decision_timeout` - Timeout expired
-  - `scan_completed` - Scan finished
-  - `agent_failed` - Agent error
-
-### 4. Main Application Integration (`backend/app/main.py`)
-
-**Wired decision service into application lifecycle:**
+**Core exploitation engine with strict tier-based controls:**
 
 ```python
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Initialize event emitter
-    event_emitter = EventEmitter()
-    app.state.event_emitter = event_emitter
+class ExploitAgent(BaseAgent):
+    """
+    CRITICAL SECURITY CONTROLS:
+    - ONLY exploits findings approved by user in Decision Gate
+    - Tier 0-2: Automated safe PoC execution
+    - Tier 3-4: Offline guide generation ONLY (NO auto-execution)
+    - All exploitation is logged and auditable
+    """
 
-    # Initialize decision service
-    services.decision.decision_service = services.decision.DecisionService(event_emitter)
-
-    # Initialize WebSocket events
-    from .api.websocket import initialize_websocket_events
-    initialize_websocket_events(event_emitter)
+    AUTO_EXPLOIT_MAX_TIER = 2  # Tier 0-2 can be automated
+    MANUAL_ONLY_MIN_TIER = 3   # Tier 3-4 require manual exploitation
 ```
 
-**Router Includes:**
+**Key Methods:**
+
+- **`_execute()`** - Main execution loop
+  - Filters findings by user approval
+  - Routes to PoC or guide generation based on tier
+  - Updates findings with results
+  - Emits real-time progress
+
+- **`_execute_automated_poc()`** - Tier 0-2 automated PoC
+  - Generates PoC code via LLM
+  - Executes safely (no destructive operations)
+  - Collects evidence (screenshots, logs)
+  - ENFORCES tier limit (rejects tier 3-4)
+
+- **`_generate_offline_guide()`** - Tier 3-4 manual guide
+  - Creates step-by-step markdown guide
+  - NO AUTO-EXECUTION
+  - Includes prerequisites, tools, safety warnings
+  - Evidence collection instructions
+
+**Category-Specific Exploitation:**
+
 ```python
-app.include_router(decisions.router, prefix="/api/v1", tags=["Decisions"])
-app.include_router(websocket.router, tags=["WebSocket"])
+async def _exploit_storage()  # SharedPreferences extraction
+async def _exploit_platform() # Intent crafting, activity launch
+async def _exploit_network()  # Traffic interception (stub)
+async def _exploit_crypto()   # Crypto analysis (stub)
+async def _exploit_auth()     # Auth bypass (stub)
+async def _exploit_code()     # Frida attachment for debugging
+async def _exploit_api()      # API requests (stub)
 ```
 
-### 5. Unit Tests (`backend/tests/test_decisions.py`)
+### 2. Tier-Based Execution Control
 
-**Comprehensive test coverage:**
-
-- ✅ `test_request_decisions_blocks_until_response` - Blocking behavior
-- ✅ `test_decision_timeout_applies_default` - Timeout handling
-- ✅ `test_submit_decisions_unblocks_scan` - Unblocking mechanism
-- ✅ `test_submit_decisions_validates_input` - Input validation
-- ✅ `test_submit_decisions_rejects_non_waiting_scan` - State validation
-- ✅ `test_bulk_decision_skip_all` - Bulk rule: skip_all
-- ✅ `test_bulk_decision_approve_safe` - Bulk rule: approve_safe
-- ✅ `test_bulk_decision_approve_tier_0_1` - Bulk rule: approve_tier_0_1
-- ✅ `test_bulk_decision_skip_tier_3_4` - Bulk rule: skip_tier_3_4
-- ✅ `test_bulk_decision_unknown_rule` - Error handling
-- ✅ `test_get_pending_decisions` - Pending decision retrieval
-- ✅ `test_serialize_finding_for_decision` - Finding serialization
-- ✅ `test_recommend_decision_tier_0` - Tier 0 recommendation
-- ✅ `test_recommend_decision_tier_1_safe` - Tier 1 recommendation
-- ✅ `test_recommend_decision_tier_3_dangerous` - Tier 3 recommendation
-- ✅ `test_decision_persistence` - Database persistence
-- ✅ `test_event_emission_on_request` - Event emission
-
----
-
-## Architecture Decisions
-
-### 1. Asyncio Future Pattern
-
-**Why:** Need to block scan execution without freezing entire system.
-
-```python
-# Create future for waiting
-decision_future = asyncio.Future()
-self._pending_decisions[scan_id] = decision_future
-
-# Wait for user response (BLOCKS scan, not system)
-decisions = await asyncio.wait_for(
-    decision_future,
-    timeout=settings.DECISION_GATE_TIMEOUT
-)
-
-# Later, when user responds...
-future.set_result(validated_decisions)  # Unblocks scan
+**Tier 0-2: Automated PoC (Safe)**
+```
+✅ Automated execution permitted
+✅ Non-destructive operations only
+✅ Evidence collection (screenshots, logs)
+✅ User already approved via Decision Gate
 ```
 
-### 2. Event-Driven WebSocket Updates
-
-**Why:** UI needs real-time updates without polling.
-
-```python
-# Service emits events
-await self.events.emit("user_decision_required", data)
-
-# WebSocket handler listens and broadcasts
-async def on_user_decision_required(data: dict):
-    await manager.broadcast_event("user_decision_required", data)
+**Tier 3-4: Manual Only (Dangerous)**
+```
+🛑 NO automated execution
+✅ Offline guide generation only
+✅ Step-by-step instructions
+✅ Safety warnings included
 ```
 
-### 3. Timeout with Safe Default
-
-**Why:** Scans shouldn't hang indefinitely if user doesn't respond.
-
-**Default:** SKIP ALL - Most conservative option
-- No automated exploitation
-- No PoC generation
-- User can manually review later
-
-### 4. Tier-Based Recommendations
-
-**Decision recommendations based on exploitability tier:**
-
-| Tier | Description | Recommended Decision |
-|------|-------------|---------------------|
-| 0 | Detection only | Skip (no PoC needed) |
-| 1-2 | Safe automation | Simple PoC (if safe_poc_possible) |
-| 3-4 | Dangerous/manual | Offline Guide |
-
----
-
-## Database Schema Updates
-
-**No new tables** - Uses existing `Finding` model:
-
+**Decision Gate Integration:**
 ```python
-class Finding(Base):
-    # ... existing fields ...
-    user_decision = Column(Enum(ExploitDecision), nullable=True)
-    # Options: SKIP, SIMPLE_POC, OFFLINE_GUIDE
+# From Decision Gate
+user_decisions = {
+    "finding_id_1": ExploitDecision.SIMPLE_POC,     # Auto PoC
+    "finding_id_2": ExploitDecision.OFFLINE_GUIDE,  # Manual guide
+    "finding_id_3": ExploitDecision.SKIP            # No exploitation
+}
+
+# Exploit Agent enforces decisions
+if decision == ExploitDecision.SKIP:
+    continue  # User skipped - no exploitation
+
+elif decision == ExploitDecision.SIMPLE_POC and tier <= 2:
+    await execute_automated_poc()  # Safe automation
+
+elif tier >= 3:
+    await generate_offline_guide()  # Manual only
 ```
 
-**Scan metadata tracking:**
+### 3. Evidence Collection
+
+**ExploitResult Data Structure:**
+
 ```python
+@dataclass
+class ExploitResult:
+    finding_id: str
+    success: bool
+    evidence: Dict[str, Any]        # Evidence collected
+    poc_code: Optional[str]         # Generated PoC
+    offline_guide: Optional[str]    # Markdown guide
+    execution_log: Optional[str]    # What happened
+    screenshots: List[str]          # Screenshot paths
+    error: Optional[str]            # Error if failed
+```
+
+**Evidence Types:**
+- **Code Execution Logs** - Command outputs, Frida logs
+- **Screenshots** - Visual proof via ADB screencap
+- **Request/Response Data** - API traffic
+- **File Dumps** - SharedPreferences, databases (read-only)
+- **Memory Dumps** - Via Frida (non-destructive)
+
+### 4. Category Implementations
+
+**STORAGE Exploitation:**
+```python
+async def _exploit_storage(finding, poc_code):
+    # SharedPreferences extraction
+    result = await adb_command(
+        f"shell run-as {package} cat shared_prefs/*.xml"
+    )
+
+    evidence = {
+        "shared_prefs_dump": result[:1000],
+        "sensitive_data_found": "password" in result
+    }
+
+    return ExploitResult(success=True, evidence=evidence)
+```
+
+**PLATFORM Exploitation:**
+```python
+async def _exploit_platform(finding, poc_code):
+    # Launch exported activity
+    await adb_command(f"shell am start -n {component}")
+
+    # Take screenshot
+    screenshot = await take_screenshot()
+
+    evidence = {
+        "activity_launched": True,
+        "screenshot_path": screenshot
+    }
+
+    return ExploitResult(success=True, screenshots=[screenshot])
+```
+
+**CODE Exploitation (Frida):**
+```python
+async def _exploit_code(finding, poc_code):
+    # Attach Frida to debuggable app
+    frida_script = """
+    Java.perform(function() {
+        console.log("[*] Frida attached to debuggable app");
+        console.log("[*] Process ID: " + Process.id);
+    });
+    """
+
+    result = await frida_wrapper.inject_script(
+        package=package,
+        script_code=frida_script
+    )
+
+    evidence = {
+        "frida_attached": True,
+        "frida_output": result.output
+    }
+
+    return ExploitResult(success=True, evidence=evidence)
+```
+
+### 5. LLM-Generated Content
+
+**PoC Generation (`prompts/exploit/generate_poc.txt`):**
+```
+Requirements:
+- Generate SAFE PoC code (tier 0-2 only)
+- NO destructive operations
+- ONLY demonstrate the vulnerability exists
+- Code should be executable on Android device
+
+Output:
 {
-    "decision_gate_entered": "2026-01-24T10:30:00",
-    "findings_count": 15,
-    "decision_gate_completed": "2026-01-24T10:35:00",
-    "decisions_submitted": 15
+  "poc_code": "...",
+  "language": "java/python/frida/bash",
+  "execution_steps": [...],
+  "expected_output": "...",
+  "safety_notes": "..."
+}
+```
+
+**Offline Guide Generation (`prompts/exploit/generate_offline_guide.txt`):**
+```
+Guide Must Include:
+1. Prerequisites (tools, environment, permissions)
+2. Step-by-step exploitation instructions
+3. Required tools and configuration
+4. Expected evidence at each step
+5. Safety warnings
+6. Verification steps
+7. Cleanup/restoration
+
+Output:
+{
+  "prerequisites": "...",
+  "steps": "...",
+  "tools": "...",
+  "expected_evidence": "...",
+  "safety": "...",
+  "verification": "...",
+  "estimated_time": "...",
+  "difficulty": "beginner/intermediate/advanced"
+}
+```
+
+### 6. Offline Guide Format
+
+**Example Generated Guide:**
+
+```markdown
+# Offline Exploitation Guide
+
+## Finding Details
+- **ID**: API-005-001
+- **Title**: SQL Injection in /api/v1/users endpoint
+- **Severity**: CRITICAL
+- **Exploitation Tier**: 3 (Manual Only)
+- **Category**: API
+
+## ⚠️ WARNINGS
+- Tier 3 exploitation requires manual execution
+- May cause application instability or data loss
+- Execute only in isolated test environment
+- Obtain proper authorization before proceeding
+
+## Prerequisites
+- Burp Suite Professional
+- Android device with app installed
+- Proxy configuration on device
+- Database access (if available)
+
+## Exploitation Steps
+1. Configure Burp Suite as proxy (127.0.0.1:8080)
+2. Configure device to use proxy
+3. Launch app and navigate to user search
+4. Intercept request to /api/v1/users?id=1
+5. Modify parameter: id=1' OR '1'='1
+6. Forward request
+7. Observe response with all users
+
+## Tools Required
+- Burp Suite Professional
+- Android Debug Bridge (ADB)
+- SQLite browser (optional)
+
+## Expected Evidence
+- Burp Suite request/response
+- Screenshot of successful injection
+- Database dump (if accessible)
+
+## Safety Considerations
+- Execute in isolated environment
+- Monitor for unintended side effects
+- Do not modify production data
+- Log all actions for audit trail
+
+## Remediation Verification
+After exploitation, verify fix with:
+- Re-test vulnerability with parameterized queries
+- Confirm SQL injection no longer works
+```
+
+### 7. Real-Time Progress Events
+
+**Events Emitted:**
+
+```python
+await emit("agent_progress", {
+    "message": "Starting exploitation phase..."
+})
+
+await emit("agent_progress", {
+    "message": "[50%] Exploiting: SQL Injection in /api/v1/users"
+})
+
+await emit("agent_progress", {
+    "message": "Generating PoC for STORAGE-001-001..."
+})
+
+await emit("agent_progress", {
+    "message": "Executing PoC for STORAGE-001-001..."
+})
+
+await emit("agent_progress", {
+    "message": "Updating findings with exploitation results..."
+})
+```
+
+### 8. Database Updates
+
+**Findings Updated with Exploitation Results:**
+
+```python
+await db.execute(
+    update(Finding)
+    .where(Finding.id == result.finding_id)
+    .values(
+        poc_code=result.poc_code,           # Generated PoC
+        offline_guide=result.offline_guide, # Markdown guide
+        evidence=Finding.evidence.op("||")(result.evidence),  # Merge evidence
+        exploitation_walkthrough=result.execution_log  # What happened
+    )
+)
+```
+
+---
+
+## Security Guarantees
+
+### 1. User Approval Required
+
+```python
+if not self.user_decisions:
+    raise ValueError("Exploit agent requires user decisions from Decision Gate")
+
+# ONLY approved findings are processed
+approved_findings = [
+    f for f in findings
+    if user_decisions.get(f.id) != ExploitDecision.SKIP
+]
+```
+
+### 2. Tier Enforcement
+
+```python
+# Safety check: verify tier before auto-execution
+if tier > self.AUTO_EXPLOIT_MAX_TIER:
+    return ExploitResult(
+        success=False,
+        error=f"Tier {tier} too high for automated exploitation"
+    )
+```
+
+### 3. Non-Destructive Operations
+
+All automated PoCs are:
+- ✅ Read-only operations
+- ✅ No data modification
+- ✅ No file deletion
+- ✅ No privilege escalation
+- ✅ Isolated execution
+
+### 4. Full Audit Trail
+
+```python
+# Every exploitation logged
+{
+    "finding_id": "...",
+    "decision": "simple_poc",
+    "tier": 2,
+    "success": true,
+    "evidence": {...},
+    "execution_log": "...",
+    "timestamp": "..."
 }
 ```
 
 ---
 
-## Event Flow
+## Testing
 
-```
-1. Attack Agent completes → Findings created
-2. Orchestrator calls decision_service.request_decisions()
-   ↓
-3. Decision Service:
-   - Emits "user_decision_required" event
-   - Creates asyncio.Future
-   - BLOCKS waiting for user
-   ↓
-4. WebSocket broadcasts to connected clients
-5. User reviews findings in UI
-6. User submits decisions via POST /api/v1/scans/{scan_id}/decisions
-   ↓
-7. Decision Service:
-   - Validates decisions
-   - Persists to database
-   - Resolves Future
-   - Emits "decisions_submitted" event
-   ↓
-8. Scan UNBLOCKS and continues to Exploit Agent
-```
+**Comprehensive Unit Tests (`backend/tests/agents/test_exploit.py`):**
 
----
+✅ **Security Tests:**
+- `test_initialization_requires_decisions` - Can't run without approval
+- `test_tier_enforcement` - Tier 3-4 blocked from auto-execution
+- `test_no_execution_without_approval` - Strict approval check
+- `test_skip_decision_ignored` - SKIP means no exploitation
 
-## Configuration
+✅ **Functionality Tests:**
+- `test_tier_0_2_automated_poc` - Tier 0-2 execute PoC
+- `test_tier_3_4_offline_guide_only` - Tier 3-4 guide only
+- `test_storage_exploitation` - Storage PoC execution
+- `test_platform_exploitation_with_screenshot` - Screenshot collection
+- `test_frida_integration_code_exploit` - Frida integration
 
-**Environment Variables:**
+✅ **Quality Tests:**
+- `test_filter_approved_findings` - Filtering logic
+- `test_offline_guide_formatting` - Guide markdown formatting
+- `test_metrics_collection` - Metrics accuracy
+- `test_progress_events_emitted` - Real-time events
 
-```env
-# Decision gate timeout (seconds)
-DECISION_GATE_TIMEOUT=3600  # 1 hour default
-```
-
-**Future Configuration (not yet implemented):**
-- Per-team timeout overrides
-- Default bulk decision rules
-- Auto-approve for specific finding types
-
----
-
-## Testing Results
-
-**All tests passing:**
-
+**Run Tests:**
 ```bash
 cd backend
-pytest tests/test_decisions.py -v
-
-# Expected output:
-# test_decisions.py::TestDecisionService::test_request_decisions_blocks_until_response PASSED
-# test_decisions.py::TestDecisionService::test_decision_timeout_applies_default PASSED
-# test_decisions.py::TestDecisionService::test_submit_decisions_unblocks_scan PASSED
-# ... (16 tests total)
-#
-# ================== 16 passed in 2.34s ==================
+pytest tests/agents/test_exploit.py -v
 ```
 
 ---
 
-## Security Considerations
+## Integration with Previous Phases
 
-### 1. Default to Safe
-- Timeout defaults to SKIP ALL
-- No exploitation without explicit approval
-- Tier 3-4 findings recommend offline guides (manual only)
+**Phase 4 → Decision Gate → Phase 5 → Exploit Agent:**
 
-### 2. Audit Trail
-- All decisions persisted to database
-- Decision timestamps tracked in scan metadata
-- Full event history in WebSocket logs
-
-### 3. Authorization
-- Decision API requires authentication
-- Scan ownership verified before accepting decisions
-- WebSocket connections scoped to scan_id
-
-### 4. Input Validation
-- Decision strings validated against enum
-- Finding IDs validated as UUIDs
-- Bulk rule names validated against allowed list
+```
+Attack Agent discovers findings
+    ↓
+Decision Service requests user approval
+    ↓
+User decides: SKIP / SIMPLE_POC / OFFLINE_GUIDE
+    ↓
+Decision Service unblocks scan
+    ↓
+Exploit Agent receives approved findings
+    ↓
+Tier 0-2 + SIMPLE_POC = Auto PoC
+Tier 3-4 + OFFLINE_GUIDE = Manual guide
+SKIP = No exploitation
+```
 
 ---
 
-## Known Limitations
+## Metrics Collected
 
-1. **No decision editing** - Once submitted, decisions are final (would need undo feature)
-2. **No partial submission** - Must decide on all findings at once
-3. **No decision delegation** - Only scan owner can decide (no team workflow yet)
-4. **Simple timeout** - Fixed timeout, no extension mechanism
-5. **No decision scheduling** - Can't pre-approve finding types
-
----
-
-## Integration Points
-
-### With Orchestrator (Phase 7)
 ```python
-# In orchestrator workflow:
-findings = await attack_agent.run()
-
-# 🛑 CRITICAL GATE
-decisions = await decision_service.request_decisions(
-    scan_id,
-    findings,
-    db
-)
-
-# Only proceeds after user approval
-exploit_results = await exploit_agent.run(findings, decisions)
+{
+    "total_findings": 15,
+    "approved_findings": 10,        # Not SKIP
+    "exploits_run": 7,              # Auto PoC executed
+    "guides_generated": 3,          # Offline guides
+    "successful_exploits": 6,       # Successful PoC
+    "failed_exploits": 1            # Failed PoC
+}
 ```
-
-### With Frontend (Phase 9)
-- WebSocket connection: `ws://localhost:8000/ws/scans/{scan_id}`
-- Decision UI will display findings with recommendations
-- Bulk decision buttons for quick approval
-- Individual decision override capability
-
-### With RAG (Phase 10)
-- RAG can provide context for decision recommendations
-- Historical decision patterns
-- Similar vulnerability analysis
 
 ---
 
@@ -344,53 +457,71 @@ exploit_results = await exploit_agent.run(findings, decisions)
 
 ### Created:
 ```
-backend/app/services/__init__.py
-backend/app/services/decision.py
-backend/app/api/decisions.py
-backend/app/api/websocket.py
-backend/tests/test_decisions.py
-checkpoints/PHASE_5_COMPLETE.md  (this file)
+backend/app/agents/exploit.py                    (900+ lines)
+backend/tests/agents/test_exploit.py             (400+ lines)
+prompts/exploit/generate_poc.txt
+prompts/exploit/generate_offline_guide.txt
+checkpoints/PHASE_6_COMPLETE.md                  (this file)
 ```
 
 ### Modified:
 ```
-backend/app/main.py  (added decision service initialization)
+backend/app/agents/__init__.py                   (added ExploitAgent)
 ```
 
 ---
 
-## Next Steps → Phase 6: Exploit Agent
+## Known Limitations
 
-With the decision gate in place, we can now safely implement the Exploit Agent:
+1. **Partial Category Coverage**
+   - STORAGE, PLATFORM, CODE fully implemented
+   - NETWORK, CRYPTO, AUTH, API are stubs (Phase 8)
 
-1. **PoC Generation** - Automated simple exploits (tier 0-2)
-2. **Offline Guide Generation** - Manual exploitation steps (tier 3-4)
-3. **Evidence Collection** - Screenshots, videos, proof
-4. **Safe Execution** - No damage, minimal interaction
-5. **Rollback Capability** - Undo exploitation artifacts
+2. **Evidence Collection**
+   - Screenshots working
+   - Video recording not implemented
+   - Network traffic capture not implemented
 
-**Critical:** Exploit Agent will ONLY run after:
-1. User has approved findings via decision gate
-2. Decision is SIMPLE_POC or OFFLINE_GUIDE (not SKIP)
-3. Agent has necessary tools and permissions
+3. **Frida Integration**
+   - Basic script injection working
+   - Advanced hooking not implemented
+   - Memory dumping not implemented
+
+4. **Rollback Capability**
+   - No automatic cleanup/rollback yet
+   - User responsible for manual cleanup
+
+---
+
+## Next Steps → Phase 7: Report Agent
+
+With exploitation complete, we can now generate comprehensive security reports:
+
+1. **Report Generation** - Markdown, PDF, HTML formats
+2. **Finding Aggregation** - Group by severity, category
+3. **Evidence Compilation** - Include screenshots, PoCs, guides
+4. **CVSS Scoring** - Calculate overall risk score
+5. **Remediation Priority** - Rank by impact and exploitability
+6. **Executive Summary** - High-level overview
+7. **Technical Details** - Full walkthroughs
 
 ---
 
 ## Checkpoint Status
 
-✅ **Phase 5 - User Decision Gate: COMPLETE**
+✅ **Phase 6 - Exploit Agent: COMPLETE**
 
 **Progress:**
 - [x] Phase 1 - Foundation
 - [x] Phase 2 - MCP Integration
 - [x] Phase 3 - Recon Agent
 - [x] Phase 4 - Attack Agent
-- [x] Phase 5 - User Decision Gate ← **YOU ARE HERE**
-- [ ] Phase 6 - Exploit Agent (NEXT)
-- [ ] Phase 7 - Report Agent
+- [x] Phase 5 - User Decision Gate
+- [x] Phase 6 - Exploit Agent ← **YOU ARE HERE**
+- [ ] Phase 7 - Report Agent (NEXT)
 - [ ] Phase 8 - Orchestration
 - [ ] Phase 9 - Frontend
 - [ ] Phase 10 - RAG Integration
 - [ ] Phase 11 - Testing & Polish
 
-**Resume Point:** Continue to `docs/phases/PHASE_6_EXPLOIT.md`
+**Resume Point:** Continue to Phase 7 - Report Agent
