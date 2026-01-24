@@ -9,6 +9,7 @@ from .core.database import init_db, close_db
 from .core.events import EventEmitter
 from .api import auth, devices, apks, scans, decisions, websocket
 from . import services
+from .orchestrator import MissionControl
 
 
 @asynccontextmanager
@@ -25,7 +26,16 @@ async def lifespan(app: FastAPI):
     app.state.event_emitter = event_emitter
 
     # Initialize decision service
-    services.decision.decision_service = services.decision.DecisionService(event_emitter)
+    decision_service = services.decision.DecisionService(event_emitter)
+    services.decision.decision_service = decision_service
+
+    # Initialize MissionControl (orchestrator)
+    mission_control = MissionControl(
+        event_emitter=event_emitter,
+        decision_service=decision_service,
+    )
+    await mission_control.initialize()
+    app.state.mission_control = mission_control
 
     # Initialize WebSocket events
     from .api.websocket import initialize_websocket_events
@@ -43,6 +53,8 @@ async def lifespan(app: FastAPI):
     yield
 
     # Shutdown
+    if hasattr(app.state, 'mission_control'):
+        await app.state.mission_control.shutdown()
     from .mcp.registry import cleanup_mcp_tools
     await cleanup_mcp_tools()
     await close_db()

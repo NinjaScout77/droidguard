@@ -3,7 +3,7 @@
 from typing import List
 from uuid import UUID
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -80,8 +80,96 @@ async def create_scan(
     await db.commit()
     await db.refresh(scan)
 
-    # TODO: Trigger scan execution (Phase 8 - Orchestration)
-    # await mission_control.start_scan(scan.id)
+    # Note: Scan is created but not started. Use POST /{scan_id}/start to begin execution.
+
+    return scan
+
+
+@router.post("/{scan_id}/start", response_model=ScanResponse)
+async def start_scan(
+    scan_id: UUID,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+) -> Scan:
+    """Start scan execution.
+
+    Initiates the orchestrator workflow: RECON → ATTACK → DECISION_GATE → EXPLOIT → REPORT
+
+    Args:
+        scan_id: Scan UUID.
+        background_tasks: FastAPI background tasks.
+        request: FastAPI request (to access app.state).
+        db: Database session.
+        current_user: Current authenticated user.
+
+    Returns:
+        Scan object with updated status.
+
+    Raises:
+        HTTPException: If scan not found, access denied, or already running.
+    """
+    # Get scan
+    result = await db.execute(
+        select(Scan).where(Scan.id == scan_id)
+    )
+    scan = result.scalar_one_or_none()
+
+    if not scan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Scan not found"
+        )
+
+    # Check team access
+    if current_user.team_id and scan.team_id != current_user.team_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+
+    # Check if scan is already running or completed
+    if scan.status in ["running", "completed", "failed"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Scan is already {scan.status}"
+        )
+
+    # Get MissionControl from app state
+    mission_control = request.app.state.mission_control
+
+    # Get APK and Device data for scan context
+    apk_result = await db.execute(select(APK).where(APK.id == scan.apk_id))
+    apk = apk_result.scalar_one()
+
+    device_result = await db.execute(select(Device).where(Device.id == scan.device_id))
+    device = device_result.scalar_one()
+
+    # Start scan in background (non-blocking)
+    async def run_scan_workflow():
+        """Background task to execute scan workflow."""
+        try:
+            await mission_control.start_scan(
+                scan_id=scan.id,
+                apk_path=apk.file_path,
+                package_name=apk.package_name,
+                device_id=str(device.id),
+                autonomy_level=scan.autonomy_level,
+                categories=scan.categories or [],
+                config=scan.config or {},
+            )
+        except Exception as e:
+            # Error handling is done in MissionControl
+            pass
+
+    # Queue scan execution
+    background_tasks.add_task(run_scan_workflow)
+
+    # Update scan status to queued
+    scan.status = "queued"
+    await db.commit()
+    await db.refresh(scan)
 
     return scan
 

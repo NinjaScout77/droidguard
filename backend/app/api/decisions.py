@@ -2,7 +2,7 @@
 
 from typing import Dict, Any, List
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from pydantic import BaseModel, Field
@@ -113,7 +113,8 @@ async def get_pending_decisions(
 @router.post("/scans/{scan_id}/decisions", response_model=DecisionResponse)
 async def submit_decisions(
     scan_id: UUID,
-    request: DecisionRequest,
+    decision_request: DecisionRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ) -> DecisionResponse:
@@ -153,7 +154,7 @@ async def submit_decisions(
 
     # Convert finding IDs from strings to UUIDs
     decisions = {}
-    for finding_id_str, decision_str in request.decisions.items():
+    for finding_id_str, decision_str in decision_request.decisions.items():
         try:
             finding_id = UUID(finding_id_str)
             decisions[finding_id] = decision_str
@@ -173,6 +174,16 @@ async def submit_decisions(
             detail=str(e)
         )
 
+    # CRITICAL: Unblock Decision Gate in orchestrator
+    # This resolves the Future that's blocking the scan workflow
+    mission_control = request.app.state.mission_control
+    try:
+        await mission_control.provide_decisions(scan_id, decisions)
+    except Exception as e:
+        # Log but don't fail - decisions are already saved
+        import logging
+        logging.warning(f"Failed to notify orchestrator: {e}")
+
     return DecisionResponse(
         scan_id=str(scan_id),
         decisions_count=len(decisions),
@@ -183,7 +194,8 @@ async def submit_decisions(
 @router.post("/scans/{scan_id}/decisions/bulk", response_model=DecisionResponse)
 async def apply_bulk_decision(
     scan_id: UUID,
-    request: BulkDecisionRequest,
+    bulk_request: BulkDecisionRequest,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ) -> DecisionResponse:
@@ -244,7 +256,7 @@ async def apply_bulk_decision(
     try:
         bulk_decisions = await decision_service.apply_bulk_decision(
             scan_id,
-            request.rule,
+            bulk_request.rule,
             findings,
             db
         )
@@ -257,10 +269,19 @@ async def apply_bulk_decision(
     # Submit decisions
     await decision_service.submit_decisions(scan_id, bulk_decisions, db)
 
+    # CRITICAL: Unblock Decision Gate in orchestrator
+    mission_control = request.app.state.mission_control
+    try:
+        await mission_control.provide_decisions(scan_id, bulk_decisions)
+    except Exception as e:
+        # Log but don't fail - decisions are already saved
+        import logging
+        logging.warning(f"Failed to notify orchestrator: {e}")
+
     return DecisionResponse(
         scan_id=str(scan_id),
         decisions_count=len(bulk_decisions),
-        message=f"✅ Bulk rule '{request.rule}' applied to {len(bulk_decisions)} findings"
+        message=f"✅ Bulk rule '{bulk_request.rule}' applied to {len(bulk_decisions)} findings"
     )
 
 
