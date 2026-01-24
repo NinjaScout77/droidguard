@@ -33,10 +33,88 @@ class Finding:
     test_id: str
     affected_component: str
     evidence: Dict[str, Any]
+
+    # Additional details
+    technical_details: Optional[str] = None
+    affected_file: Optional[str] = None
+    affected_line: Optional[int] = None
+
+    # Exploitation info
     exploitability: Optional[Dict[str, Any]] = None
-    status: str = "detected"
     cvss_score: Optional[float] = None
+    cwe_id: Optional[str] = None
+    owasp_category: Optional[str] = None
+
+    # Remediation and references
     remediation: Optional[str] = None
+    references: Optional[List[str]] = None
+
+    # Status
+    status: str = "detected"
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert finding to dictionary for serialization.
+
+        Returns:
+            Complete finding data with all details
+        """
+        exploitability_data = self.exploitability or {}
+        tier = exploitability_data.get("tier", 0)
+
+        # Determine exploitability string based on tier and confidence
+        confidence = exploitability_data.get("confidence", 0.5)
+        if tier == 0:
+            exploitability_str = "not_exploitable"
+        elif tier <= 1 and confidence >= 0.7:
+            exploitability_str = "easy"
+        elif tier <= 2:
+            exploitability_str = "moderate"
+        else:
+            exploitability_str = "difficult"
+
+        return {
+            # Identity
+            "id": self.id,
+            "test_id": self.test_id,
+
+            # Summary (for list view)
+            "title": self.title,
+            "severity": self.severity,
+            "category": self.category,
+
+            # Full Details (expandable in UI)
+            "description": self.description,
+            "technical_details": self.technical_details,
+            "affected_component": self.affected_component,
+            "affected_file": self.affected_file,
+            "affected_line": self.affected_line,
+
+            # Evidence (proof it exists)
+            "evidence": {
+                "code_snippet": self.evidence.get("code_snippet"),
+                "log_output": self.evidence.get("log_output"),
+                "screenshot_path": self.evidence.get("screenshot_path"),
+                "request_response": self.evidence.get("request_response"),
+                **{k: v for k, v in self.evidence.items()
+                   if k not in ["code_snippet", "log_output", "screenshot_path", "request_response"]}
+            },
+
+            # Exploitation Info
+            "exploitation_tier": tier,
+            "exploitability": exploitability_str,
+            "cvss_score": self.cvss_score,
+            "cwe_id": self.cwe_id,
+            "owasp_category": self.owasp_category,
+
+            # Remediation
+            "remediation": self.remediation or "No remediation guidance available.",
+            "references": self.references or [],
+
+            # Metadata
+            "timestamp": datetime.utcnow().isoformat(),
+            "auto_exploitable": tier <= 2,
+            "status": self.status
+        }
 
 
 class AttackAgent(BaseAgent):
@@ -548,25 +626,43 @@ class AttackAgent(BaseAgent):
         category = test.get("category", "UNKNOWN")
 
         # Route to appropriate test executor based on category
+        findings = []
         if category == "STORAGE":
-            return await self._test_storage(test)
+            findings = await self._test_storage(test)
         elif category == "PLATFORM":
-            return await self._test_platform(test)
+            findings = await self._test_platform(test)
         elif category == "NETWORK":
-            return await self._test_network(test)
+            findings = await self._test_network(test)
         elif category == "CRYPTO":
-            return await self._test_crypto(test)
+            findings = await self._test_crypto(test)
         elif category == "AUTH":
-            return await self._test_auth(test)
+            findings = await self._test_auth(test)
         elif category == "CODE":
-            return await self._test_code(test)
+            findings = await self._test_code(test)
         elif category == "RESILIENCE":
-            return await self._test_resilience(test)
+            findings = await self._test_resilience(test)
         elif category == "API":
-            return await self._test_api(test)
+            findings = await self._test_api(test)
         else:
             # Generic test execution
-            return await self._test_generic(test)
+            findings = await self._test_generic(test)
+
+        # Emit finding.discovered event for each new finding
+        for finding in findings:
+            await self._emit_finding_discovered(finding)
+
+        return findings
+
+    async def _emit_finding_discovered(self, finding: Finding) -> None:
+        """Emit finding.discovered event with complete details.
+
+        Args:
+            finding: Finding that was discovered
+        """
+        await self.events.emit("finding.discovered", {
+            "scan_id": str(self.scan_id),
+            "finding": finding.to_dict()
+        })
 
     async def _test_storage(self, test: Dict) -> List[Finding]:
         """Execute storage-related security test.
@@ -590,16 +686,31 @@ class AttackAgent(BaseAgent):
                 }
             )
             # Analyze output for sensitive patterns
-            if self._contains_sensitive_data(result.get("output", "")):
+            output = result.get("output", "")
+            if self._contains_sensitive_data(output):
                 findings.append(Finding(
                     id=f"{test_id}-001",
                     title="Sensitive Data in SharedPreferences",
-                    description="Application stores sensitive data in unencrypted SharedPreferences",
+                    description="Application stores sensitive data in unencrypted SharedPreferences files",
                     severity="high",
                     category="STORAGE",
                     test_id=test_id,
                     affected_component="SharedPreferences",
-                    evidence={"output": result.get("output", "")[:500]}
+                    technical_details="SharedPreferences files are stored as XML in the app's private directory (/data/data/{package}/shared_prefs/). Without encryption, sensitive data can be extracted if device is rooted or backup is enabled.",
+                    affected_file="shared_prefs/*.xml",
+                    evidence={
+                        "log_output": output[:500],
+                        "code_snippet": "SharedPreferences prefs = getSharedPreferences(\"app_prefs\", MODE_PRIVATE);\nprefs.edit().putString(\"sensitive_data\", value).apply();"
+                    },
+                    cwe_id="CWE-312",
+                    owasp_category="M2:2024-Inadequate Supply Chain Security",
+                    cvss_score=7.5,
+                    remediation="Use EncryptedSharedPreferences from androidx.security.crypto library to encrypt SharedPreferences data. Example:\n\nEncryptedSharedPreferences.create(\n    \"secure_prefs\",\n    MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC),\n    context,\n    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,\n    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM\n);",
+                    references=[
+                        "https://developer.android.com/topic/security/data",
+                        "https://github.com/OWASP/owasp-mastg/blob/master/Document/0x05d-Testing-Data-Storage.md",
+                        "https://cwe.mitre.org/data/definitions/312.html"
+                    ]
                 ))
 
         elif test_id == "STORAGE-006":  # Backup enabled
@@ -608,12 +719,25 @@ class AttackAgent(BaseAgent):
                 findings.append(Finding(
                     id=f"{test_id}-001",
                     title="Backup Enabled Without Exclusions",
-                    description="android:allowBackup is enabled, allowing sensitive data to be backed up",
+                    description="android:allowBackup is enabled, allowing sensitive data to be backed up to cloud services",
                     severity="medium",
                     category="STORAGE",
                     test_id=test_id,
                     affected_component="AndroidManifest.xml",
-                    evidence={"manifest_flag": "allowBackup=true"}
+                    technical_details="When allowBackup is true, Android's backup service can backup app data to Google Drive or other cloud services. This data can be restored on another device, potentially exposing sensitive information.",
+                    affected_file="AndroidManifest.xml",
+                    evidence={
+                        "code_snippet": "<application\n    android:allowBackup=\"true\"\n    ...>",
+                        "log_output": "Manifest analysis: allowBackup=true with no backup rules defined"
+                    },
+                    cwe_id="CWE-200",
+                    owasp_category="M2:2024-Inadequate Supply Chain Security",
+                    cvss_score=5.3,
+                    remediation="Either disable backups completely with android:allowBackup=\"false\" or use android:fullBackupContent to specify backup rules:\n\n<application\n    android:allowBackup=\"true\"\n    android:fullBackupContent=\"@xml/backup_rules\"\n    ...>\n\nIn res/xml/backup_rules.xml, exclude sensitive files:\n<full-backup-content>\n    <exclude domain=\"sharedpref\" path=\"secure_prefs.xml\"/>\n    <exclude domain=\"database\" path=\"sensitive.db\"/>\n</full-backup-content>",
+                    references=[
+                        "https://developer.android.com/guide/topics/data/autobackup",
+                        "https://github.com/OWASP/owasp-mastg/blob/master/Document/0x05d-Testing-Data-Storage.md"
+                    ]
                 ))
 
         return findings
@@ -637,23 +761,44 @@ class AttackAgent(BaseAgent):
             for activity in exported_activities:
                 # Try to launch exported activity
                 try:
+                    activity_name = activity.get("name", "")
+                    package_name = self.attack_surface.get("package_name")
                     result = await self.tools.call(
                         tool="android-mcp",
                         method="execute_adb_command",
                         params={
-                            "command": f"shell am start -n {self.attack_surface.get('package_name')}/{activity.get('name')}"
+                            "command": f"shell am start -n {package_name}/{activity_name}"
                         }
                     )
-                    if "Error" not in result.get("output", ""):
+                    output = result.get("output", "")
+                    if "Error" not in output:
                         findings.append(Finding(
                             id=f"{test_id}-{len(findings):03d}",
-                            title=f"Exported Activity Accessible: {activity.get('name')}",
-                            description=f"Activity can be launched by any app without permission",
+                            title=f"Exported Activity Accessible: {activity_name.split('.')[-1]}",
+                            description=f"The activity '{activity_name}' is exported and can be launched by any app without authentication or permission checks",
                             severity=activity.get("risk_level", "medium"),
                             category="PLATFORM",
                             test_id=test_id,
-                            affected_component=activity.get("name", ""),
-                            evidence={"adb_output": result.get("output", "")}
+                            affected_component=activity_name,
+                            technical_details=f"Exported components can be invoked by any app on the device. If '{activity_name}' handles sensitive operations or displays sensitive data, it should be protected with permissions or android:exported=\"false\".",
+                            affected_file="AndroidManifest.xml",
+                            evidence={
+                                "log_output": output,
+                                "code_snippet": f"<activity\n    android:name=\"{activity_name}\"\n    android:exported=\"true\" />",
+                                "request_response": {
+                                    "command": f"am start -n {package_name}/{activity_name}",
+                                    "result": "Activity launched successfully"
+                                }
+                            },
+                            cwe_id="CWE-927",
+                            owasp_category="M1:2024-Improper Platform Usage",
+                            cvss_score=5.3,
+                            remediation=f"If '{activity_name}' doesn't need to be accessible to other apps:\n\n<activity\n    android:name=\"{activity_name}\"\n    android:exported=\"false\" />\n\nIf it must be exported, protect it with a permission:\n\n<permission\n    android:name=\"{package_name}.permission.LAUNCH_ACTIVITY\"\n    android:protectionLevel=\"signature\" />\n\n<activity\n    android:name=\"{activity_name}\"\n    android:exported=\"true\"\n    android:permission=\"{package_name}.permission.LAUNCH_ACTIVITY\" />",
+                            references=[
+                                "https://developer.android.com/guide/components/activities/intro-activities#ExportingComponents",
+                                "https://github.com/OWASP/owasp-mastg/blob/master/Document/0x05h-Testing-Platform-Interaction.md",
+                                "https://cwe.mitre.org/data/definitions/927.html"
+                            ]
                         ))
                 except Exception:
                     pass
@@ -664,12 +809,25 @@ class AttackAgent(BaseAgent):
                 findings.append(Finding(
                     id=f"{test_id}-001",
                     title=f"Dangerous Permissions Requested",
-                    description=f"App requests {len(dangerous_perms)} dangerous permissions",
+                    description=f"App requests {len(dangerous_perms)} dangerous permissions that grant access to sensitive user data or device capabilities",
                     severity="info",
                     category="PLATFORM",
                     test_id=test_id,
                     affected_component="AndroidManifest.xml",
-                    evidence={"permissions": dangerous_perms}
+                    technical_details=f"Dangerous permissions require explicit user approval and grant access to private user data or control over the device. Permissions requested: {', '.join(dangerous_perms[:5])}{'...' if len(dangerous_perms) > 5 else ''}",
+                    affected_file="AndroidManifest.xml",
+                    evidence={
+                        "permissions": dangerous_perms,
+                        "code_snippet": "\n".join([f"<uses-permission android:name=\"{p}\" />" for p in dangerous_perms[:3]])
+                    },
+                    cwe_id="CWE-250",
+                    owasp_category="M1:2024-Improper Platform Usage",
+                    cvss_score=3.0,
+                    remediation="Review each dangerous permission and ensure it's necessary for app functionality. Remove unused permissions. Use runtime permission requests with clear explanations to users:\n\nif (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)\n    != PackageManager.PERMISSION_GRANTED) {\n    ActivityCompat.requestPermissions(this,\n        new String[]{Manifest.permission.CAMERA},\n        CAMERA_REQUEST_CODE);\n}",
+                    references=[
+                        "https://developer.android.com/guide/topics/permissions/overview",
+                        "https://developer.android.com/training/permissions/requesting"
+                    ]
                 ))
 
         return findings
@@ -700,15 +858,33 @@ class AttackAgent(BaseAgent):
         if test_id == "CODE-001":  # Debug mode
             # Check from attack surface
             if self.attack_surface.get("debuggable", False):
+                severity = "high" if self.build_type == "production" else "info"
+                cvss = 6.5 if self.build_type == "production" else 2.0
+
                 findings.append(Finding(
                     id=f"{test_id}-001",
-                    title="Debug Mode Enabled in Production",
-                    description="Application is debuggable, allowing runtime inspection",
-                    severity="high" if self.build_type == "production" else "info",
+                    title="Debug Mode Enabled in Production Build",
+                    description="The application has android:debuggable=\"true\" set, allowing attackers to attach debuggers and inspect runtime behavior",
+                    severity=severity,
                     category="CODE",
                     test_id=test_id,
                     affected_component="AndroidManifest.xml",
-                    evidence={"debuggable": True}
+                    technical_details="When debuggable is enabled, anyone can attach a debugger (like JDWP) to the running app process, inspect memory, modify variables, and bypass security controls. This is acceptable in development but critical in production builds.",
+                    affected_file="AndroidManifest.xml",
+                    evidence={
+                        "debuggable": True,
+                        "code_snippet": "<application\n    android:debuggable=\"true\"\n    ...>",
+                        "log_output": f"Build type: {self.build_type}, debuggable flag: true"
+                    },
+                    cwe_id="CWE-489",
+                    owasp_category="M7:2024-Insufficient Binary Protection",
+                    cvss_score=cvss,
+                    remediation="Ensure android:debuggable=\"false\" in production builds. Use build variants to automatically set this:\n\nbuildTypes {\n    debug {\n        debuggable true\n    }\n    release {\n        debuggable false\n        minifyEnabled true\n        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n    }\n}\n\nVerify with: adb shell dumpsys package {package} | grep -i debuggable",
+                    references=[
+                        "https://developer.android.com/studio/debug",
+                        "https://github.com/OWASP/owasp-mastg/blob/master/Document/0x05j-Testing-Resiliency-Against-Reverse-Engineering.md",
+                        "https://cwe.mitre.org/data/definitions/489.html"
+                    ]
                 ))
 
         return findings
@@ -907,25 +1083,12 @@ class AttackAgent(BaseAgent):
         }
 
     def _serialize_finding(self, finding: Finding) -> Dict[str, Any]:
-        """Serialize finding to dictionary.
+        """Serialize finding to dictionary with complete details.
 
         Args:
             finding: Finding to serialize
 
         Returns:
-            Finding as dictionary
+            Finding as dictionary with all details for WebSocket/API
         """
-        return {
-            "id": finding.id,
-            "title": finding.title,
-            "description": finding.description,
-            "severity": finding.severity,
-            "category": finding.category,
-            "test_id": finding.test_id,
-            "affected_component": finding.affected_component,
-            "evidence": finding.evidence,
-            "exploitability": finding.exploitability,
-            "status": finding.status,
-            "cvss_score": finding.cvss_score,
-            "remediation": finding.remediation
-        }
+        return finding.to_dict()

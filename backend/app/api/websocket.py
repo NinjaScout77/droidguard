@@ -188,8 +188,12 @@ def initialize_websocket_events(event_emitter: EventEmitter):
         await manager.broadcast_event("agent_progress", data)
 
     async def on_finding_discovered(data: dict):
-        """Broadcast finding discovery events."""
-        await manager.broadcast_event("finding_discovered", data)
+        """Broadcast finding discovery events with FULL DETAILS.
+
+        This event is emitted immediately when a finding is discovered during testing.
+        Contains complete finding details including evidence, exploitation info, and remediation.
+        """
+        await manager.broadcast_event("finding.discovered", data)
 
     async def on_user_decision_required(data: dict):
         """Broadcast decision request events."""
@@ -213,7 +217,7 @@ def initialize_websocket_events(event_emitter: EventEmitter):
 
     # Register all event listeners
     event_emitter.on("agent_progress", on_agent_progress)
-    event_emitter.on("finding_discovered", on_finding_discovered)
+    event_emitter.on("finding.discovered", on_finding_discovered)
     event_emitter.on("user_decision_required", on_user_decision_required)
     event_emitter.on("decisions_submitted", on_decisions_submitted)
     event_emitter.on("decision_timeout", on_decision_timeout)

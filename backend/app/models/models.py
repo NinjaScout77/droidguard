@@ -230,11 +230,14 @@ class Finding(Base):
     test_id = Column(String(50), nullable=False)
     title = Column(String(500), nullable=False)
     description = Column(Text)
+    technical_details = Column(Text)
     category = Column(String(100), nullable=False, index=True)
 
     severity = Column(Enum(FindingSeverity), index=True)
     cvss_score = Column(Numeric(3, 1))
     cvss_vector = Column(String(100))
+    cwe_id = Column(String(20))
+    owasp_category = Column(String(100))
 
     affected_component = Column(String(500))
     affected_file = Column(String(500))
@@ -243,6 +246,7 @@ class Finding(Base):
     detection_walkthrough = Column(Text)
     exploitation_walkthrough = Column(Text)
     remediation = Column(Text)
+    references = Column(JSONB, default=[])
 
     exploitability = Column(JSONB)
     user_decision = Column(Enum(ExploitDecision))
@@ -254,6 +258,7 @@ class Finding(Base):
     confidence = Column(Integer, default=50)
     status = Column(Enum(FindingStatus), default=FindingStatus.OPEN)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     # Constraints
     __table_args__ = (

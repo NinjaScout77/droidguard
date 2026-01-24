@@ -26,6 +26,13 @@ from .schemas import (
     ReportResponse,
 )
 
+from .websocket import (
+    # WebSocket
+    FindingDetail,
+    WebSocketMessage,
+    EventType,
+)
+
 __all__ = [
     "Token",
     "TokenData",
@@ -44,4 +51,7 @@ __all__ = [
     "FindingResponse",
     "FindingUpdate",
     "ReportResponse",
+    "FindingDetail",
+    "WebSocketMessage",
+    "EventType",
 ]
