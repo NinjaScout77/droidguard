@@ -7,6 +7,7 @@ fastapi==0.109.0
 uvicorn[standard]==0.27.0
 pydantic==2.5.3
 pydantic-settings==2.1.0
+email-validator==2.3.0  # Required by Pydantic for EmailStr
 
 # =============================================================================
 # DATABASE
@@ -66,7 +67,7 @@ frida-tools==12.3.0
 # FILE HANDLING
 # =============================================================================
 python-magic==0.4.27
-pillow==10.2.0
+pillow>=12.0.0  # v12+ supports Python 3.14
 
 # =============================================================================
 # REPORTING

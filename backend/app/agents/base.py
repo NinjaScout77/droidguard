@@ -66,10 +66,10 @@ class TaskResult:
 class Handoff:
     """Handoff context between agents."""
 
-    id: UUID = field(default_factory=uuid4)
     from_agent: AgentType
     to_agent: AgentType
     scan_id: UUID
+    id: UUID = field(default_factory=uuid4)
     priority: str = "medium"  # high, medium, low
     context: Dict[str, Any] = field(default_factory=dict)
     findings: List[Any] = field(default_factory=list)
