@@ -1,215 +1,266 @@
-"""Shared fixtures for integration tests."""
-
-import os
-import sys
-from pathlib import Path
-
-# Load .env file before any imports that depend on settings
-from dotenv import load_dotenv
-env_path = Path(__file__).parent.parent.parent.parent / ".env"
-load_dotenv(env_path)
-
+"""
+Integration test conftest.py - Extends root conftest with integration-specific fixtures.
+"""
 import pytest
-import pytest_asyncio
-import asyncio
-from typing import AsyncGenerator
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from sqlalchemy.orm import sessionmaker
-
-from app.main import app
-from app.core.database import Base, get_db
-from app.core.config import settings
+import uuid
+from datetime import datetime
 
 
-# Test database URL (use separate test database)
-# Only replace the database name at the end of the URL, not in the username
-import re
-TEST_DATABASE_URL = re.sub(r'/droidguard$', '/droidguard_test', settings.DATABASE_URL)
+# ============================================================================
+# TEST DATA FIXTURES
+# ============================================================================
 
-
-@pytest_asyncio.fixture(scope="session")
-async def test_engine():
-    """Create test database engine and tables."""
-    engine = create_async_engine(TEST_DATABASE_URL, echo=False, future=True)
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    yield engine
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-
-    await engine.dispose()
-
-
-@pytest_asyncio.fixture
-async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
-    """Create database session for tests."""
-    async_session = sessionmaker(
-        test_engine, class_=AsyncSession, expire_on_commit=False
-    )
-
-    async with async_session() as session:
-        yield session
-        await session.rollback()
-
-
-@pytest_asyncio.fixture
-async def client(db_session) -> AsyncGenerator[AsyncClient, None]:
-    """Create test HTTP client with database session override."""
-
-    async def override_get_db():
-        yield db_session
-
-    app.dependency_overrides[get_db] = override_get_db
-
-    async with AsyncClient(
-        transport=ASGITransport(app=app),
-        base_url="http://test"
-    ) as ac:
-        yield ac
-
-    app.dependency_overrides.clear()
-
-
-@pytest_asyncio.fixture
-async def test_user(client: AsyncClient) -> dict:
-    """Create a test user and return user data."""
-    user_data = {
-        "email": "test@example.com",
-        "password": "testpassword123",
-        "name": "Test User"
-    }
-
-    # Register user
-    response = await client.post("/api/v1/auth/register", json=user_data)
-
-    if response.status_code == 201:
-        return {**user_data, **response.json()}
-
-    # If user already exists, just return the data
-    return user_data
-
-
-@pytest_asyncio.fixture
-async def auth_headers(client: AsyncClient, test_user: dict) -> dict:
-    """Get authentication headers for test user."""
-    # Login
-    response = await client.post("/api/v1/auth/login", json={
-        "email": test_user["email"],
-        "password": test_user["password"]
-    })
-
-    if response.status_code == 200:
-        token = response.json()["access_token"]
-        return {"Authorization": f"Bearer {token}"}
-
-    # If auth is not implemented yet, return empty headers
-    return {}
-
-
-@pytest_asyncio.fixture
-async def test_device(client: AsyncClient, auth_headers: dict, db_session: AsyncSession) -> dict:
-    """Create a test device."""
-    from app.models.device import Device
-
-    device = Device(
-        device_id="test_device_001",
-        name="Test Android Device",
-        type="emulator",
-        status="online",
-        os_version="14.0",
-        api_level=34,
-        architecture="x86_64",
-        is_rooted=True,
-        capabilities=["frida", "ssl_unpinning"],
-    )
-
-    db_session.add(device)
-    await db_session.commit()
-    await db_session.refresh(device)
-
-    return {
-        "id": device.id,
-        "device_id": device.device_id,
-        "name": device.name,
-        "type": device.type,
-    }
-
-
-@pytest_asyncio.fixture
-async def test_apk(client: AsyncClient, auth_headers: dict, db_session: AsyncSession) -> dict:
-    """Create a test APK."""
-    from app.models.apk import APK
+@pytest.fixture
+def test_apk(db_session, event_loop):
+    """Create a test APK record."""
+    from app.models.models import APK
 
     apk = APK(
-        file_name="test.apk",
-        file_path="/tmp/test.apk",
-        file_hash="abc123def456",
-        package_name="com.example.testapp",
+        file_path=f"/tmp/test_{uuid.uuid4().hex[:8]}.apk",
+        sha256=uuid.uuid4().hex + uuid.uuid4().hex,  # 64 chars - unique hash per test
+        package_name="com.test.app",
         version_name="1.0.0",
         version_code=1,
         min_sdk=21,
-        target_sdk=34,
+        target_sdk=33,
         file_size=1024000,
     )
 
-    db_session.add(apk)
-    await db_session.commit()
-    await db_session.refresh(apk)
+    async def add_apk():
+        db_session.add(apk)
+        await db_session.commit()
+        await db_session.refresh(apk)
+        return {
+            "id": str(apk.id),
+            "package_name": apk.package_name,
+            "version_name": apk.version_name,
+            "file_path": apk.file_path,
+            "sha256": apk.sha256,
+        }
+
+    return event_loop.run_until_complete(add_apk())
+
+
+@pytest.fixture
+def test_device(db_session, event_loop):
+    """Create a test device record."""
+    from app.models.models import Device
+
+    device = Device(
+        serial=f"emulator-{uuid.uuid4().hex[:4]}",
+        model="Pixel_6",
+        is_emulator=True,
+        android_version="13",
+        sdk_version=33,
+        is_rooted=True,
+        status="connected",
+    )
+
+    async def add_device():
+        db_session.add(device)
+        await db_session.commit()
+        await db_session.refresh(device)
+        return {
+            "id": str(device.id),
+            "serial": device.serial,
+            "model": device.model,
+            "name": device.model,  # Use model as name for backward compatibility
+            "is_emulator": device.is_emulator,
+            "status": device.status,
+        }
+
+    return event_loop.run_until_complete(add_device())
+
+
+@pytest.fixture
+def test_user(db_session, event_loop):
+    """Create a test user record."""
+    from app.models.models import User
+    from uuid import uuid4
+
+    user_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
+    user_password = "password123"  # Plain text password for test
+
+    user = User(
+        id=uuid4(),
+        email=user_email,
+        password_hash="$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyKKVj8pVj6a",  # Hash of "password123"
+        name="Test User",
+        is_active=True,
+    )
+
+    async def add_user():
+        db_session.add(user)
+        await db_session.commit()
+        await db_session.refresh(user)
+        return {
+            "id": str(user.id),
+            "email": user.email,
+            "name": user.name,
+            "password": user_password,  # Include plain password for login tests
+        }
+
+    return event_loop.run_until_complete(add_user())
+
+
+@pytest.fixture
+def auth_headers(test_user):
+    """Create authentication headers for test user."""
+    from app.core.security import create_access_token
+
+    # Generate valid JWT token
+    access_token = create_access_token(data={"sub": test_user["id"]})
 
     return {
-        "id": apk.id,
-        "package_name": apk.package_name,
-        "version_name": apk.version_name,
-        "file_path": apk.file_path,
+        "Authorization": f"Bearer {access_token}"
     }
 
 
-@pytest_asyncio.fixture
-async def test_scan(
-    client: AsyncClient,
-    auth_headers: dict,
-    test_apk: dict,
-    test_device: dict,
-    db_session: AsyncSession
-) -> dict:
-    """Create a test scan."""
-    from app.models.scan import Scan
+@pytest.fixture
+def test_scan(db_session, test_apk, test_device, test_user, event_loop):
+    """Create a test scan record."""
+    from app.models.models import Scan, ScanStatus, AutonomyLevel
+    from uuid import UUID
 
     scan = Scan(
-        apk_id=test_apk["id"],
-        device_id=test_device["id"],
-        autonomy_level="semi-auto",
-        status="pending",
+        apk_id=UUID(test_apk["id"]),  # Convert string back to UUID for database
+        device_id=UUID(test_device["id"]),
+        status=ScanStatus.PENDING,
+        autonomy_level=AutonomyLevel.SEMI_AUTO,
+        started_by=UUID(test_user["id"]),
         progress=0,
         categories=["STORAGE", "NETWORK"],
         config={},
     )
 
-    db_session.add(scan)
-    await db_session.commit()
-    await db_session.refresh(scan)
+    async def add_scan():
+        db_session.add(scan)
+        await db_session.commit()
+        await db_session.refresh(scan)
+        return {
+            "id": str(scan.id),
+            "apk_id": str(scan.apk_id),
+            "device_id": str(scan.device_id),
+            "status": scan.status.value,  # Convert enum to string
+        }
+
+    return event_loop.run_until_complete(add_scan())
+
+
+# ============================================================================
+# AGENT FIXTURES
+# ============================================================================
+
+@pytest.fixture
+def mock_tool_router():
+    """Mock MCP tool router for agent tests."""
+    from unittest.mock import MagicMock, AsyncMock
+
+    router = MagicMock()
+    router.call_tool = AsyncMock(return_value={"success": True, "result": {}})
+    router.list_tools = AsyncMock(return_value=["frida", "adb", "apktool"])
+    router.get_tool = MagicMock(return_value=MagicMock())
+    return router
+
+
+@pytest.fixture
+def agent_dependencies(
+    mock_llm_client,
+    mock_tool_router,
+    mock_rag_engine,
+    mock_event_emitter,
+    mock_memory_manager,
+    db_session
+):
+    """Bundle of all agent dependencies."""
+    from uuid import uuid4
+    from app.agents.base import AgentConfig
 
     return {
-        "id": scan.id,
-        "apk_id": scan.apk_id,
-        "device_id": scan.device_id,
-        "status": scan.status,
+        "scan_id": uuid4(),
+        "config": AgentConfig(),
+        "llm_client": mock_llm_client,
+        "memory_manager": mock_memory_manager,
+        "tool_router": mock_tool_router,
+        "event_emitter": mock_event_emitter,
     }
 
 
 @pytest.fixture
-def mock_llm_client():
-    """Mock LLM client for testing without actual LLM calls."""
-    from unittest.mock import AsyncMock, MagicMock
+async def recon_agent(agent_dependencies):
+    """Create Recon Agent with mocked dependencies."""
+    from app.agents.recon import ReconAgent
 
-    mock_client = MagicMock()
-    mock_client.generate = AsyncMock(return_value={
-        "text": "Mock LLM response",
-        "usage": {"prompt_tokens": 10, "completion_tokens": 20}
+    agent = ReconAgent(**agent_dependencies)
+
+    # Initialize agent with test context
+    await agent.initialize({
+        "apk_path": "/tmp/test.apk",
+        "build_type": "production",
+        "categories": ["STORAGE", "NETWORK"],
+        "api_testing_enabled": True,
+        "binary_analysis_enabled": False
     })
 
-    return mock_client
+    return agent
+
+
+@pytest.fixture
+async def attack_agent(agent_dependencies):
+    """Create Attack Agent with mocked dependencies."""
+    from app.agents.attack import AttackAgent
+
+    agent = AttackAgent(**agent_dependencies)
+
+    # Initialize agent with test context
+    await agent.initialize({
+        "attack_surface": {},
+        "build_type": "production",
+        "categories": ["STORAGE", "NETWORK"],
+        "api_testing_enabled": True,
+        "binary_analysis_enabled": False
+    })
+
+    return agent
+
+
+@pytest.fixture
+async def exploit_agent(agent_dependencies):
+    """Create Exploit Agent with mocked dependencies."""
+    from app.agents.exploit import ExploitAgent
+    from uuid import uuid4
+
+    agent = ExploitAgent(**agent_dependencies)
+
+    # Initialize agent with test context including user decisions
+    # Exploit agent requires non-empty user_decisions
+    await agent.initialize({
+        "findings": [],
+        "autonomy_level": 2,
+        "categories": ["STORAGE", "NETWORK"],
+        "user_decisions": {
+            str(uuid4()): "skip"  # Dummy decision to satisfy validation
+        }
+    })
+
+    return agent
+
+
+@pytest.fixture
+async def report_agent(agent_dependencies):
+    """Create Report Agent with mocked dependencies."""
+    from app.agents.report import ReportAgent
+
+    agent = ReportAgent(**agent_dependencies)
+
+    # Initialize agent with test context
+    await agent.initialize({
+        "findings": [],
+        "scan_metadata": {
+            "apk_name": "test.apk",
+            "package_name": "com.example.test",
+            "scan_duration": 120
+        }
+    })
+
+    return agent

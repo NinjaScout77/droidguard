@@ -51,8 +51,7 @@ class DecisionService:
             update(Scan)
             .where(Scan.id == scan_id)
             .values(
-                updated_at=datetime.utcnow(),
-                metadata=Scan.metadata.op('||')({
+                config=Scan.config.op('||')({
                     "decision_gate_entered": datetime.utcnow().isoformat(),
                     "findings_count": len(findings)
                 })
@@ -142,13 +141,12 @@ class DecisionService:
         # Persist to database
         await self._persist_decisions(scan_id, validated_decisions, db)
 
-        # Update scan metadata
+        # Update scan config with decision gate completion info
         await db.execute(
             update(Scan)
             .where(Scan.id == scan_id)
             .values(
-                updated_at=datetime.utcnow(),
-                metadata=Scan.metadata.op('||')({
+                config=Scan.config.op('||')({
                     "decision_gate_completed": datetime.utcnow().isoformat(),
                     "decisions_submitted": len(validated_decisions)
                 })
