@@ -1,0 +1,38 @@
+# ============================================================================
+# DroidGuard AI v2.0 - Backup Service Dockerfile
+# ============================================================================
+
+FROM postgres:14-alpine
+
+# Install dependencies
+RUN apk add --no-cache \
+    bash \
+    curl \
+    aws-cli \
+    python3 \
+    py3-pip \
+    && rm -rf /var/cache/apk/*
+
+# Create backup user
+RUN addgroup -g 1000 backup && \
+    adduser -D -u 1000 -G backup backup
+
+# Create backup directory
+RUN mkdir -p /backups && \
+    chown -R backup:backup /backups
+
+# Copy backup scripts
+COPY --chown=backup:backup scripts/backup.sh /usr/local/bin/backup.sh
+COPY --chown=backup:backup scripts/restore.sh /usr/local/bin/restore.sh
+
+# Make scripts executable
+RUN chmod +x /usr/local/bin/backup.sh /usr/local/bin/restore.sh
+
+# Switch to backup user
+USER backup
+
+# Set working directory
+WORKDIR /backups
+
+# Default command - run backup with cron
+CMD ["/usr/local/bin/backup.sh"]
