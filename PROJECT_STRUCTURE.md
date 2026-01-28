@@ -522,3 +522,4 @@ All CRITICAL backend components are complete and wired. The platform can execute
 
 **Document Generated:** January 24, 2026
 **Last Updated:** Phase 6 Complete (v0.6.3)
+[text](data/hackerone_reports)

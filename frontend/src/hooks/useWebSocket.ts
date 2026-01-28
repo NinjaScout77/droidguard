@@ -4,8 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Socket } from 'socket.io-client';
-import { createScanSocket, WS_EVENTS, onScanEvent } from '@/lib/websocket';
+import { createScanSocket, WS_EVENTS, onScanEvent, ScanWebSocket } from '@/lib/websocket';
 import type { ScanProgressEvent } from '@/types/scan';
 import type { Finding } from '@/types/finding';
 import type { DecisionGateEvent } from '@/types/decision';
@@ -24,7 +23,7 @@ export interface ScanWebSocketState {
  */
 export function useScanWebSocket(scanId: string) {
   const queryClient = useQueryClient();
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [socket, setSocket] = useState<ScanWebSocket | null>(null);
   const [state, setState] = useState<ScanWebSocketState>({
     connected: false,
     progress: 0,
@@ -58,36 +57,25 @@ export function useScanWebSocket(scanId: string) {
     };
   }, [scanId]);
 
-  // Listen to scan progress events
+  // Listen to agent progress events (backend sends agent_progress)
   useEffect(() => {
     if (!socket) return;
 
     const unsubProgress = onScanEvent<ScanProgressEvent>(
       socket,
-      WS_EVENTS.SCAN_PROGRESS,
+      WS_EVENTS.AGENT_PROGRESS,
       (data) => {
         setState((prev) => ({
           ...prev,
           progress: data.progress,
           state: data.state,
         }));
-      }
-    );
-
-    const unsubStateChanged = onScanEvent<{ state: string }>(
-      socket,
-      WS_EVENTS.SCAN_STATE_CHANGED,
-      (data) => {
-        setState((prev) => ({ ...prev, state: data.state }));
         // Invalidate scan query to get latest data
         queryClient.invalidateQueries({ queryKey: ['scans', scanId] });
       }
     );
 
-    return () => {
-      unsubProgress();
-      unsubStateChanged();
-    };
+    return unsubProgress;
   }, [socket, scanId, queryClient]);
 
   // Listen to finding discovery events
@@ -110,13 +98,13 @@ export function useScanWebSocket(scanId: string) {
     return unsubFinding;
   }, [socket, scanId, queryClient]);
 
-  // Listen to decision gate events
+  // Listen to decision gate events (backend sends user_decision_required)
   useEffect(() => {
     if (!socket) return;
 
     const unsubDecisionGate = onScanEvent<DecisionGateEvent>(
       socket,
-      WS_EVENTS.DECISION_GATE_ENTERED,
+      WS_EVENTS.USER_DECISION_REQUIRED,
       () => {
         setState((prev) => ({
           ...prev,
@@ -129,7 +117,7 @@ export function useScanWebSocket(scanId: string) {
 
     const unsubDecisionProcessed = onScanEvent<Record<string, never>>(
       socket,
-      WS_EVENTS.DECISION_PROCESSED,
+      WS_EVENTS.DECISIONS_SUBMITTED,
       () => {
         setState((prev) => ({
           ...prev,
@@ -144,7 +132,7 @@ export function useScanWebSocket(scanId: string) {
     };
   }, [socket, scanId, queryClient]);
 
-  // Listen to completion events
+  // Listen to completion events (backend sends scan_completed and agent_failed)
   useEffect(() => {
     if (!socket) return;
 
@@ -157,9 +145,9 @@ export function useScanWebSocket(scanId: string) {
       }
     );
 
-    const unsubFailed = onScanEvent<{ error: string }>(
+    const unsubFailed = onScanEvent<{ scan_id: string; agent: string; error: string }>(
       socket,
-      WS_EVENTS.SCAN_FAILED,
+      WS_EVENTS.AGENT_FAILED,
       (data) => {
         setState((prev) => ({ ...prev, error: data.error }));
         queryClient.invalidateQueries({ queryKey: ['scans', scanId] });

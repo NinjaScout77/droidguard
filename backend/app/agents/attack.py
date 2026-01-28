@@ -3,9 +3,14 @@
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
+import logging
 
 from .base import BaseAgent, AgentType, AgentResult, AgentStatus, Handoff
 from ..models.models import FindingSeverity, FindingStatus
+from ..rag.query import rag_query_engine
+from ..core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -504,6 +509,11 @@ class AttackAgent(BaseAgent):
         self.tests_run: int = 0
         self.tests_passed: int = 0
 
+        # RAG integration
+        self.rag_enabled = settings.RAG_ENABLED
+        self.rag_engine = rag_query_engine if self.rag_enabled else None
+        self.rag_initialized = False
+
     async def _on_initialize(self, context: Dict[str, Any]) -> None:
         """Initialize with attack surface from recon.
 
@@ -513,6 +523,16 @@ class AttackAgent(BaseAgent):
         self.attack_surface = context.get("attack_surface", {})
         self.build_type = context.get("build_type", "production")
         self.categories = context.get("categories", [])
+
+        # Initialize RAG if enabled
+        if self.rag_enabled and self.rag_engine and not self.rag_initialized:
+            try:
+                await self.rag_engine.initialize()
+                self.rag_initialized = True
+                logger.info("RAG integration initialized for Attack Agent")
+            except Exception as e:
+                logger.warning(f"RAG initialization failed, continuing without RAG: {e}")
+                self.rag_enabled = False
 
     async def _execute(self) -> AgentResult:
         """Execute attack detection.
@@ -554,6 +574,14 @@ class AttackAgent(BaseAgent):
         for finding in self.findings:
             finding.exploitability = await self._assess_exploitability(finding)
 
+        # Query RAG for potentially missing tests
+        missing_tests = []
+        if self.rag_enabled:
+            await self._emit_progress("Checking for missing test coverage...")
+            missing_tests = await self._query_missing_tests_rag()
+            if missing_tests:
+                logger.info(f"RAG identified {len(missing_tests)} potentially missing test areas: {', '.join(missing_tests[:3])}")
+
         # Store findings in memory
         await self.memory.store_findings(self.findings)
 
@@ -563,7 +591,9 @@ class AttackAgent(BaseAgent):
             context={
                 "findings": [self._serialize_finding(f) for f in self.findings],
                 "requires_user_approval": True,
-                "build_type": self.build_type
+                "build_type": self.build_type,
+                "rag_enabled": self.rag_enabled,
+                "suggested_additional_tests": missing_tests if missing_tests else []
             }
         )
 
@@ -647,8 +677,17 @@ class AttackAgent(BaseAgent):
             # Generic test execution
             findings = await self._test_generic(test)
 
-        # Emit finding.discovered event for each new finding
+        # Enhance findings with RAG and emit events
         for finding in findings:
+            # Enhance with RAG (if enabled)
+            if self.rag_enabled:
+                rag_enhancement = await self._enhance_finding_with_rag(finding)
+                # Store RAG enhancement in evidence for later use
+                if rag_enhancement.get("rag_enabled"):
+                    if "rag_context" not in finding.evidence:
+                        finding.evidence["rag_context"] = rag_enhancement
+
+            # Emit finding.discovered event
             await self._emit_finding_discovered(finding)
 
         return findings
@@ -958,8 +997,32 @@ class AttackAgent(BaseAgent):
         Returns:
             Exploitability assessment
         """
+        # Build context for LLM (include RAG context if available)
+        finding_dict = self._serialize_finding(finding)
+
+        # Add RAG context to prompt if available
+        rag_context = finding.evidence.get("rag_context", {})
+        if rag_context.get("rag_enabled"):
+            # Extract key insights from RAG
+            similar_reports = rag_context.get("similar_reports", [])
+            owasp_guidance = rag_context.get("owasp_guidance", [])
+
+            rag_summary = "Knowledge Base Context:\n"
+            if similar_reports:
+                rag_summary += f"- Found {len(similar_reports)} similar vulnerabilities in bug bounty reports\n"
+                for report in similar_reports[:2]:
+                    payload = report.get("payload", {})
+                    rag_summary += f"  - {payload.get('title', 'N/A')} (Severity: {payload.get('severity', 'N/A')})\n"
+
+            if owasp_guidance:
+                rag_summary += f"- Found {len(owasp_guidance)} relevant OWASP MASTG tests\n"
+
+            finding_dict["rag_context"] = rag_summary
+        else:
+            finding_dict["rag_context"] = "No RAG context available"
+
         prompt_template = await self.memory.get_prompt("attack/assess_exploitability")
-        prompt = prompt_template.format(finding=self._serialize_finding(finding))
+        prompt = prompt_template.format(finding=finding_dict)
 
         try:
             result = await self.llm.generate(prompt, response_format="json")
@@ -1072,6 +1135,12 @@ class AttackAgent(BaseAgent):
         Returns:
             Metrics dictionary
         """
+        # Count RAG-enhanced findings
+        rag_enhanced_count = sum(
+            1 for f in self.findings
+            if f.evidence.get("rag_context", {}).get("rag_enabled", False)
+        )
+
         return {
             "tests_run": self.tests_run,
             "tests_passed": self.tests_passed,
@@ -1079,8 +1148,91 @@ class AttackAgent(BaseAgent):
             "critical_count": sum(1 for f in self.findings if f.severity == "critical"),
             "high_count": sum(1 for f in self.findings if f.severity == "high"),
             "medium_count": sum(1 for f in self.findings if f.severity == "medium"),
-            "low_count": sum(1 for f in self.findings if f.severity == "low")
+            "low_count": sum(1 for f in self.findings if f.severity == "low"),
+            "rag_enabled": self.rag_enabled,
+            "rag_enhanced_findings": rag_enhanced_count if self.rag_enabled else 0
         }
+
+    async def _enhance_finding_with_rag(self, finding: Finding) -> Dict[str, Any]:
+        """Enhance finding with knowledge from RAG.
+
+        Args:
+            finding: Finding to enhance
+
+        Returns:
+            RAG enhancement data (similar reports, OWASP guidance, Frida scripts)
+        """
+        if not self.rag_enabled or not self.rag_initialized:
+            return {"rag_enabled": False}
+
+        try:
+            # Map category to vulnerability type for HackerOne search
+            vuln_type_map = {
+                "STORAGE": "insecure_data_storage",
+                "PLATFORM": "improper_platform_usage",
+                "NETWORK": "insecure_communication",
+                "CRYPTO": "insufficient_cryptography",
+                "AUTH": "insecure_authentication",
+                "CODE": "code_quality",
+                "RESILIENCE": "insufficient_binary_protection",
+                "API": "insecure_api"
+            }
+            vuln_type = vuln_type_map.get(finding.category, "other")
+
+            # Query RAG for enhancement
+            enhancement = await self.rag_engine.enhance_finding(
+                finding_title=finding.title,
+                finding_description=finding.description,
+                vulnerability_type=vuln_type
+            )
+
+            logger.info(f"RAG enhanced finding {finding.id} with {len(enhancement.get('similar_reports', []))} similar reports")
+            return {
+                "rag_enabled": True,
+                **enhancement
+            }
+
+        except Exception as e:
+            logger.warning(f"RAG enhancement failed for finding {finding.id}: {e}")
+            return {"rag_enabled": False, "error": str(e)}
+
+    async def _query_missing_tests_rag(self) -> List[str]:
+        """Query RAG to identify potentially missing test coverage.
+
+        Returns:
+            List of suggested test names/areas
+        """
+        if not self.rag_enabled or not self.rag_initialized:
+            return []
+
+        try:
+            # Build query based on what we've tested so far
+            tested_categories = ", ".join(self.categories)
+            query = f"Android security testing beyond {tested_categories}. What tests might be missing?"
+
+            # Query OWASP knowledge for comprehensive test coverage
+            owasp_results = await self.rag_engine.query_owasp_knowledge(
+                query=query,
+                top_k=5
+            )
+
+            # Extract test suggestions from OWASP results
+            suggestions = []
+            for result in owasp_results:
+                payload = result.get("payload", {})
+                title = payload.get("title", "")
+                category = payload.get("category", "")
+
+                # Check if this category wasn't tested
+                if category and category not in self.categories:
+                    suggestions.append(f"{title} ({category})")
+
+            logger.info(f"RAG suggested {len(suggestions)} additional test areas")
+            return suggestions[:5]  # Limit to top 5 suggestions
+
+        except Exception as e:
+            logger.warning(f"RAG query for missing tests failed: {e}")
+            return []
 
     def _serialize_finding(self, finding: Finding) -> Dict[str, Any]:
         """Serialize finding to dictionary with complete details.

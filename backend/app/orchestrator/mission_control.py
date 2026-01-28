@@ -5,6 +5,7 @@ and maintains scan state.
 """
 
 import asyncio
+import os
 from typing import Dict, Any, Optional, List
 from uuid import UUID
 from datetime import datetime
@@ -14,13 +15,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 
 from .workflow import ScanState, ScanWorkflow, StateTransition
-from ..models.models import Scan, ScanStatus, Finding, ExploitDecision
-from ..agents.base import AgentConfig, BaseAgent
+from ..models.models import Scan, ScanStatus, APK, Device, Finding, FindingSeverity, FindingStatus, ExploitDecision
+from ..agents.base import AgentConfig, AgentStatus, BaseAgent
 from ..agents.recon import ReconAgent
 from ..agents.attack import AttackAgent
 from ..agents.exploit import ExploitAgent
-# from ..agents.report import ReportAgent  # Will be implemented in Phase 7
+from ..agents.report import ReportAgent
 from ..core.events import EventEmitter
+from ..llm.client import LLMClient
+from ..memory.manager import MemoryManager
+from ..mcp.router import tool_router
 
 logger = logging.getLogger(__name__)
 
@@ -40,19 +44,20 @@ class MissionControl:
 
     def __init__(
         self,
-        db: AsyncSession,
         event_emitter: EventEmitter,
+        decision_service: Optional[Any] = None,
         config: Optional[Dict[str, Any]] = None
     ):
         """Initialize Mission Control.
 
         Args:
-            db: Database session
             event_emitter: Event emitter for WebSocket broadcasts
+            decision_service: Decision service for user approval workflow
             config: Optional configuration overrides
         """
-        self.db = db
+        self.db: Optional[AsyncSession] = None  # Set via initialize() or per-request
         self.events = event_emitter
+        self.decision_service = decision_service
         self.config = config or {}
 
         # Active scans
@@ -67,6 +72,34 @@ class MissionControl:
         # Timeouts (in seconds)
         self.agent_timeout = self.config.get("agent_timeout", 1800)  # 30 minutes
         self.decision_gate_timeout = self.config.get("decision_gate_timeout", 3600)  # 1 hour
+
+    async def initialize(self) -> None:
+        """Initialize Mission Control.
+
+        Called during application startup.
+        """
+        logger.info("MissionControl initialized")
+
+    async def shutdown(self) -> None:
+        """Shutdown Mission Control.
+
+        Called during application shutdown. Cleans up active scans.
+        """
+        logger.info("MissionControl shutting down")
+        # Cancel any active scans
+        for scan_id in list(self.active_scans.keys()):
+            try:
+                await self.cancel_scan(scan_id, "Application shutdown")
+            except Exception as e:
+                logger.error(f"Error cancelling scan {scan_id} during shutdown: {e}")
+
+    def set_db(self, db: AsyncSession) -> None:
+        """Set the database session for operations.
+
+        Args:
+            db: Database session to use
+        """
+        self.db = db
 
     async def start_scan(self, scan_id: UUID) -> None:
         """Start a scan workflow.
@@ -86,12 +119,41 @@ class MissionControl:
 
             logger.info(f"Starting scan {scan_id}")
 
+            # Load APK and Device for context
+            apk_result = await self.db.execute(select(APK).where(APK.id == scan.apk_id))
+            apk = apk_result.scalar_one_or_none()
+            device_result = await self.db.execute(select(Device).where(Device.id == scan.device_id))
+            device = device_result.scalar_one_or_none()
+
+            # Validate APK exists and has file_path
+            if not apk:
+                raise ValueError(f"APK {scan.apk_id} not found in database")
+
+            if not apk.file_path:
+                raise ValueError(f"APK {scan.apk_id} does not have a file_path set. Please re-upload the APK.")
+
+            if not os.path.exists(apk.file_path):
+                raise ValueError(f"APK file not found on disk: {apk.file_path}")
+
+            # Build context with data agents need
+            context = {
+                "apk_path": apk.file_path,
+                "package_name": apk.package_name,
+                "build_type": scan.build_type or "production",
+                "categories": scan.categories or [],
+                "autonomy_level": scan.autonomy_level or "manual",
+                "device_serial": device.serial if device else "",
+                "device_id": str(device.id) if device else "",
+                "api_testing_enabled": True,
+                "binary_analysis_enabled": False,
+            }
+
             # Initialize scan tracking
             self.active_scans[scan_id] = {
                 "scan": scan,
                 "current_state": ScanState.INITIALIZING,
                 "current_agent": None,
-                "context": {},
+                "context": context,
                 "started_at": datetime.utcnow(),
             }
             self.transition_history[scan_id] = []
@@ -228,13 +290,13 @@ class MissionControl:
             logger.info(f"Agent {agent_type} completed for scan {scan_id}")
 
             # Store result in context
-            scan_data["context"][f"{agent_type}_result"] = result.data
+            scan_data["context"][f"{agent_type}_result"] = result.metrics
 
             # Emit agent completion event
             await self._emit_event(scan_id, "agent_completed", {
                 "scan_id": str(scan_id),
                 "agent_type": agent_type,
-                "success": result.success,
+                "success": result.status == AgentStatus.COMPLETED,
                 "metrics": result.metrics
             })
 
@@ -267,24 +329,36 @@ class MissionControl:
             "recon": ReconAgent,
             "attack": AttackAgent,
             "exploit": ExploitAgent,
-            # "report": ReportAgent,  # Phase 7
+            "report": ReportAgent,
         }
 
         agent_class = agent_classes.get(agent_type)
         if not agent_class:
             raise ValueError(f"Unknown agent type: {agent_type}")
 
-        # In production, would pass:
-        # - llm_client
-        # - memory_manager
-        # - tool_router
-        # - event_emitter
+        # Create per-agent dependencies
+        try:
+            llm_client = LLMClient()
+        except ValueError as e:
+            raise ValueError(f"Failed to initialize LLM client: {str(e)}")
+
+        # Validate LLM is healthy
+        is_healthy = await llm_client.health_check()
+        if not is_healthy:
+            raise ValueError(
+                f"LLM service is not available. "
+                f"Please ensure Ollama is running at {llm_client.base_url} "
+                f"and model '{llm_client.model}' is installed."
+            )
+
+        memory_manager = MemoryManager(scan_id=scan_id)
+
         return agent_class(
             scan_id=scan_id,
             config=config,
-            llm_client=None,  # TODO: Inject
-            memory_manager=None,  # TODO: Inject
-            tool_router=None,  # TODO: Inject
+            llm_client=llm_client,
+            memory_manager=memory_manager,
+            tool_router=tool_router,
             event_emitter=self.events
         )
 
@@ -316,9 +390,12 @@ class MissionControl:
 
         elif agent_type == "attack":
             # Attack → Decision Gate (if findings) or Report (if no findings)
-            findings_count = result.data.get("findings_count", 0)
+            findings_count = len(result.findings) if result.findings else 0
 
+            # Persist findings to database
             if findings_count > 0:
+                await self._persist_findings(scan_id, result.findings)
+
                 await self._transition_to_state(
                     scan_id,
                     ScanState.DECISION_GATE,
@@ -351,6 +428,74 @@ class MissionControl:
                 "system",
                 "Report generation complete"
             )
+
+    async def _persist_findings(self, scan_id: UUID, findings_list: List[Any]) -> None:
+        """Persist findings from agent to database.
+
+        Converts agent Finding (dataclass) objects to SQLAlchemy Finding models
+        and saves them to the database.
+
+        Args:
+            scan_id: Scan ID
+            findings_list: List of Finding dataclass objects from agent
+        """
+        if not findings_list:
+            logger.info(f"No findings to persist for scan {scan_id}")
+            return
+
+        logger.info(f"Persisting {len(findings_list)} findings to database for scan {scan_id}")
+
+        for finding in findings_list:
+            try:
+                # Map severity string to enum
+                severity_map = {
+                    "critical": FindingSeverity.CRITICAL,
+                    "high": FindingSeverity.HIGH,
+                    "medium": FindingSeverity.MEDIUM,
+                    "low": FindingSeverity.LOW,
+                    "info": FindingSeverity.INFO
+                }
+                severity = severity_map.get(finding.severity.lower(), FindingSeverity.MEDIUM)
+
+                # Extract exploitability info
+                exploitability_data = finding.exploitability if finding.exploitability else {}
+
+                # Create database Finding object
+                db_finding = Finding(
+                    scan_id=scan_id,
+                    test_id=finding.test_id,
+                    title=finding.title,
+                    description=finding.description,
+                    technical_details=finding.technical_details,
+                    category=finding.category,
+                    severity=severity,
+                    cvss_score=finding.cvss_score,
+                    cwe_id=finding.cwe_id,
+                    owasp_category=finding.owasp_category,
+                    affected_component=finding.affected_component,
+                    affected_file=finding.affected_file,
+                    affected_line=finding.affected_line,
+                    remediation=finding.remediation,
+                    references=finding.references or [],
+                    evidence=finding.evidence or {},
+                    exploitability=exploitability_data,
+                    status=FindingStatus.OPEN,
+                    confidence=int(exploitability_data.get("confidence", 0.5) * 100) if exploitability_data else 50
+                )
+
+                self.db.add(db_finding)
+
+            except Exception as e:
+                logger.error(f"Failed to persist finding {finding.id}: {str(e)}")
+                continue
+
+        try:
+            await self.db.commit()
+            logger.info(f"Successfully persisted {len(findings_list)} findings for scan {scan_id}")
+        except Exception as e:
+            logger.error(f"Failed to commit findings to database: {str(e)}")
+            await self.db.rollback()
+            raise
 
     async def _handle_decision_gate(self, scan_id: UUID) -> None:
         """Handle Decision Gate - BLOCKS until user responds.

@@ -1,5 +1,6 @@
 """API dependency injection utilities."""
 
+from functools import wraps
 from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -8,7 +9,7 @@ from sqlalchemy import select
 
 from ..core.database import get_db
 from ..core.security import get_user_id_from_token
-from ..models.models import User
+from ..models.models import User, UserRole
 
 # HTTP Bearer token security
 security = HTTPBearer()
@@ -73,4 +74,50 @@ async def get_current_active_user(
     Returns:
         User object.
     """
+    return current_user
+
+
+async def require_superadmin(
+    current_user: User = Depends(get_current_user)
+) -> User:
+    """
+    Dependency that requires superadmin role.
+
+    Args:
+        current_user: Current authenticated user.
+
+    Returns:
+        User object if superadmin.
+
+    Raises:
+        HTTPException: If user is not superadmin.
+    """
+    if not current_user.is_superadmin():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Superadmin access required"
+        )
+    return current_user
+
+
+async def require_team_admin(
+    current_user: User = Depends(get_current_user)
+) -> User:
+    """
+    Dependency that requires admin or superadmin role.
+
+    Args:
+        current_user: Current authenticated user.
+
+    Returns:
+        User object if admin or superadmin.
+
+    Raises:
+        HTTPException: If user is not admin or superadmin.
+    """
+    if not current_user.is_team_admin():
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required"
+        )
     return current_user

@@ -1,0 +1,56 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e5]:
+      - img [ref=e7]
+      - generic [ref=e9]:
+        - heading "DroidGuard AI" [level=1] [ref=e10]
+        - paragraph [ref=e11]: v2.0
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - heading "Create Account" [level=3] [ref=e14]
+        - paragraph [ref=e15]: Sign up for a new DroidGuard AI account
+      - generic [ref=e17]:
+        - generic [ref=e18]:
+          - generic [ref=e19]: Full Name
+          - textbox "John Doe" [ref=e20]: Test User
+        - generic [ref=e21]:
+          - generic [ref=e22]: Email
+          - textbox "you@example.com" [active] [ref=e23]: invalid-email
+        - generic [ref=e24]:
+          - generic [ref=e25]:
+            - generic [ref=e26]: Password
+            - textbox "Enter a strong password" [ref=e27]: SecurePass123!
+          - generic [ref=e28]:
+            - generic [ref=e30]:
+              - generic [ref=e31]: Password strength
+              - generic [ref=e32]: Strong
+            - generic [ref=e35]:
+              - generic [ref=e36]:
+                - img [ref=e37]
+                - generic [ref=e39]: At least 8 characters
+              - generic [ref=e40]:
+                - img [ref=e41]
+                - generic [ref=e43]: One uppercase letter (A-Z)
+              - generic [ref=e44]:
+                - img [ref=e45]
+                - generic [ref=e47]: One lowercase letter (a-z)
+              - generic [ref=e48]:
+                - img [ref=e49]
+                - generic [ref=e51]: One number (0-9)
+              - generic [ref=e52]:
+                - img [ref=e53]
+                - generic [ref=e55]: One special character (!@#$%...)
+        - generic [ref=e56]:
+          - generic [ref=e57]: Confirm Password
+          - textbox "Re-enter your password" [ref=e58]
+        - button "Create Account" [ref=e59] [cursor=pointer]
+        - generic [ref=e60]:
+          - text: Already have an account?
+          - link "Sign in" [ref=e61] [cursor=pointer]:
+            - /url: /login
+    - paragraph [ref=e62]: DroidGuard AI v2.0 - Autonomous Android Security Testing
+  - alert [ref=e63]
+```

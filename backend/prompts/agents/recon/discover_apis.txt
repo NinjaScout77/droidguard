@@ -1,0 +1,17 @@
+Analyze the following URL matches extracted from Android application code. Identify and classify API endpoints.
+
+URL matches:
+{url_matches}
+
+Respond in JSON format:
+{{
+  "endpoints": [
+    {{
+      "url": "full URL or base URL",
+      "method": "GET|POST|PUT|DELETE",
+      "parameters": [],
+      "auth_required": true,
+      "source": "where it was found"
+    }}
+  ]
+}}

@@ -1,14 +1,18 @@
 """Scan management API endpoints."""
 
+import logging
 from typing import List
 from uuid import UUID
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-from ..core.database import get_db
-from ..models.models import Scan, APK, Device, User, Finding
+logger = logging.getLogger(__name__)
+
+from ..core.database import get_db, AsyncSessionLocal
+from ..models.models import Scan, ScanStatus, APK, Device, User, Finding
 from ..schemas.schemas import (
     ScanCreate,
     ScanResponse,
@@ -78,9 +82,14 @@ async def create_scan(
 
     db.add(scan)
     await db.commit()
-    await db.refresh(scan)
 
-    # Note: Scan is created but not started. Use POST /{scan_id}/start to begin execution.
+    # Re-fetch with eager-loaded relationships for async-safe serialization
+    result = await db.execute(
+        select(Scan)
+        .options(selectinload(Scan.apk), selectinload(Scan.device))
+        .where(Scan.id == scan.id)
+    )
+    scan = result.scalar_one()
 
     return scan
 
@@ -130,7 +139,7 @@ async def start_scan(
         )
 
     # Check if scan is already running or completed
-    if scan.status in ["running", "completed", "failed"]:
+    if scan.status in [ScanStatus.RUNNING, ScanStatus.COMPLETED, ScanStatus.FAILED]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Scan is already {scan.status}"
@@ -139,37 +148,32 @@ async def start_scan(
     # Get MissionControl from app state
     mission_control = request.app.state.mission_control
 
-    # Get APK and Device data for scan context
-    apk_result = await db.execute(select(APK).where(APK.id == scan.apk_id))
-    apk = apk_result.scalar_one()
-
-    device_result = await db.execute(select(Device).where(Device.id == scan.device_id))
-    device = device_result.scalar_one()
-
     # Start scan in background (non-blocking)
+    scan_id_copy = scan.id
+
     async def run_scan_workflow():
         """Background task to execute scan workflow."""
-        try:
-            await mission_control.start_scan(
-                scan_id=scan.id,
-                apk_path=apk.file_path,
-                package_name=apk.package_name,
-                device_id=str(device.id),
-                autonomy_level=scan.autonomy_level,
-                categories=scan.categories or [],
-                config=scan.config or {},
-            )
-        except Exception as e:
-            # Error handling is done in MissionControl
-            pass
+        async with AsyncSessionLocal() as bg_db:
+            try:
+                mission_control.set_db(bg_db)
+                await mission_control.start_scan(scan_id=scan_id_copy)
+            except Exception as e:
+                logger.error(f"Scan workflow failed for {scan_id_copy}: {e}")
 
     # Queue scan execution
     background_tasks.add_task(run_scan_workflow)
 
-    # Update scan status to queued
-    scan.status = "queued"
+    # Update scan status to running
+    scan.status = ScanStatus.RUNNING
     await db.commit()
-    await db.refresh(scan)
+
+    # Re-fetch with eager-loaded relationships for async-safe serialization
+    result2 = await db.execute(
+        select(Scan)
+        .options(selectinload(Scan.apk), selectinload(Scan.device))
+        .where(Scan.id == scan_id)
+    )
+    scan = result2.scalar_one()
 
     return scan
 
@@ -193,7 +197,13 @@ async def list_scans(
         List of scans.
     """
     # Filter by team if user has team
-    query = select(Scan).offset(skip).limit(limit).order_by(Scan.started_at.desc())
+    query = (
+        select(Scan)
+        .options(selectinload(Scan.apk), selectinload(Scan.device))
+        .offset(skip)
+        .limit(limit)
+        .order_by(Scan.started_at.desc())
+    )
 
     if current_user.team_id:
         query = query.where(Scan.team_id == current_user.team_id)
@@ -223,7 +233,9 @@ async def get_scan(
         HTTPException: If scan not found or access denied.
     """
     result = await db.execute(
-        select(Scan).where(Scan.id == scan_id)
+        select(Scan)
+        .options(selectinload(Scan.apk), selectinload(Scan.device))
+        .where(Scan.id == scan_id)
     )
     scan = result.scalar_one_or_none()
 
@@ -288,7 +300,14 @@ async def update_scan(
         setattr(scan, field, value)
 
     await db.commit()
-    await db.refresh(scan)
+
+    # Re-fetch with eager-loaded relationships for async-safe serialization
+    result2 = await db.execute(
+        select(Scan)
+        .options(selectinload(Scan.apk), selectinload(Scan.device))
+        .where(Scan.id == scan_id)
+    )
+    scan = result2.scalar_one()
 
     return scan
 

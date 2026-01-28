@@ -1,0 +1,951 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.6, pytest-7.4.4, pluggy-1.6.0 -- /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend
+plugins: anyio-4.12.1, asyncio-0.23.3, Faker-22.6.0, cov-4.1.0
+asyncio: mode=Mode.STRICT
+collecting ... collected 163 items
+
+tests/test_decisions.py::TestDecisionService::test_request_decisions_blocks_until_response ERROR [  0%]
+tests/test_decisions.py::TestDecisionService::test_decision_timeout_applies_default ERROR [  1%]
+tests/test_decisions.py::TestDecisionService::test_submit_decisions_unblocks_scan ERROR [  1%]
+tests/test_decisions.py::TestDecisionService::test_submit_decisions_validates_input ERROR [  2%]
+tests/test_decisions.py::TestDecisionService::test_submit_decisions_rejects_non_waiting_scan ERROR [  3%]
+tests/test_decisions.py::TestDecisionService::test_bulk_decision_skip_all ERROR [  3%]
+tests/test_decisions.py::TestDecisionService::test_bulk_decision_approve_safe ERROR [  4%]
+tests/test_decisions.py::TestDecisionService::test_bulk_decision_approve_tier_0_1 ERROR [  4%]
+tests/test_decisions.py::TestDecisionService::test_bulk_decision_skip_tier_3_4 ERROR [  5%]
+tests/test_decisions.py::TestDecisionService::test_bulk_decision_unknown_rule ERROR [  6%]
+tests/test_decisions.py::TestDecisionService::test_get_pending_decisions ERROR [  6%]
+tests/test_decisions.py::TestDecisionService::test_serialize_finding_for_decision ERROR [  7%]
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_0 PASSED [  7%]
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_1_safe PASSED [  8%]
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_3_dangerous PASSED [  9%]
+tests/test_decisions.py::TestDecisionService::test_decision_persistence ERROR [  9%]
+tests/test_decisions.py::TestDecisionService::test_event_emission_on_request ERROR [ 10%]
+tests/test_decisions.py::TestDecisionAPI::test_get_pending_decisions_endpoint PASSED [ 11%]
+tests/test_decisions.py::TestDecisionAPI::test_submit_decisions_endpoint PASSED [ 11%]
+tests/test_decisions.py::TestDecisionAPI::test_bulk_decision_endpoint PASSED [ 12%]
+tests/test_health.py::test_health_check FAILED                           [ 12%]
+tests/test_health.py::test_root_endpoint FAILED                          [ 13%]
+tests/test_mcp.py::test_tool_router_registration PASSED                  [ 14%]
+tests/test_mcp.py::test_tool_router_call_by_name PASSED                  [ 14%]
+tests/test_mcp.py::test_tool_router_call_by_capability PASSED            [ 15%]
+tests/test_mcp.py::test_tool_router_fallback FAILED                      [ 15%]
+tests/test_mcp.py::test_tool_router_capability_not_found PASSED          [ 16%]
+tests/test_mcp.py::test_health_check_all PASSED                          [ 17%]
+tests/test_rag.py::test_embedding_service_initialization PASSED          [ 17%]
+tests/test_rag.py::test_embedding_single_text PASSED                     [ 18%]
+tests/test_rag.py::test_embedding_multiple_texts PASSED                  [ 19%]
+tests/test_rag.py::test_embedding_dimension PASSED                       [ 19%]
+tests/agents/test_attack.py::test_attack_agent_initialization PASSED     [ 20%]
+tests/agents/test_attack.py::test_get_tests_to_run FAILED                [ 20%]
+tests/agents/test_attack.py::test_get_tests_skip_dev_tests PASSED        [ 21%]
+tests/agents/test_attack.py::test_test_storage_sharedprefs FAILED        [ 22%]
+tests/agents/test_attack.py::test_test_storage_backup_enabled PASSED     [ 22%]
+tests/agents/test_attack.py::test_test_platform_exported_activities PASSED [ 23%]
+tests/agents/test_attack.py::test_test_platform_dangerous_permissions PASSED [ 23%]
+tests/agents/test_attack.py::test_test_code_debug_mode PASSED            [ 24%]
+tests/agents/test_attack.py::test_assess_exploitability PASSED           [ 25%]
+tests/agents/test_attack.py::test_deduplicate_findings PASSED            [ 25%]
+tests/agents/test_attack.py::test_contains_sensitive_data PASSED         [ 26%]
+tests/agents/test_attack.py::test_attack_agent_execution FAILED          [ 26%]
+tests/agents/test_attack.py::test_calculate_confidence PASSED            [ 27%]
+tests/agents/test_attack.py::test_emit_progress PASSED                   [ 28%]
+tests/agents/test_exploit.py::TestExploitAgent::test_initialization_requires_decisions PASSED [ 28%]
+tests/agents/test_exploit.py::TestExploitAgent::test_initialization_with_decisions PASSED [ 29%]
+tests/agents/test_exploit.py::TestExploitAgent::test_tier_0_2_automated_poc PASSED [ 30%]
+tests/agents/test_exploit.py::TestExploitAgent::test_tier_3_4_offline_guide_only PASSED [ 30%]
+tests/agents/test_exploit.py::TestExploitAgent::test_skip_decision_ignored PASSED [ 31%]
+tests/agents/test_exploit.py::TestExploitAgent::test_filter_approved_findings PASSED [ 31%]
+tests/agents/test_exploit.py::TestExploitAgent::test_tier_enforcement PASSED [ 32%]
+tests/agents/test_exploit.py::TestExploitAgent::test_storage_exploitation PASSED [ 33%]
+tests/agents/test_exploit.py::TestExploitAgent::test_platform_exploitation_with_screenshot PASSED [ 33%]
+tests/agents/test_exploit.py::TestExploitAgent::test_frida_integration_code_exploit PASSED [ 34%]
+tests/agents/test_exploit.py::TestExploitAgent::test_offline_guide_formatting PASSED [ 34%]
+tests/agents/test_exploit.py::TestExploitAgent::test_metrics_collection PASSED [ 35%]
+tests/agents/test_exploit.py::TestExploitAgent::test_progress_events_emitted PASSED [ 36%]
+tests/agents/test_exploit.py::TestExploitAgent::test_no_execution_without_approval PASSED [ 36%]
+tests/agents/test_recon.py::test_recon_agent_initialization PASSED       [ 37%]
+tests/agents/test_recon.py::test_recon_agent_execution FAILED            [ 38%]
+tests/agents/test_recon.py::test_extract_apk PASSED                      [ 38%]
+tests/agents/test_recon.py::test_analyze_manifest PASSED                 [ 39%]
+tests/agents/test_recon.py::test_build_attack_surface PASSED             [ 39%]
+tests/agents/test_recon.py::test_calculate_confidence PASSED             [ 40%]
+tests/agents/test_recon.py::test_emit_progress PASSED                    [ 41%]
+tests/integration/test_agents.py::TestReconAgent::test_recon_agent_initialization FAILED [ 41%]
+tests/integration/test_agents.py::TestReconAgent::test_recon_agent_has_all_steps FAILED [ 42%]
+tests/integration/test_agents.py::TestReconAgent::test_recon_agent_output_structure PASSED [ 42%]
+tests/integration/test_agents.py::TestAttackAgent::test_attack_agent_initialization FAILED [ 43%]
+tests/integration/test_agents.py::TestAttackAgent::test_attack_categories_exist FAILED [ 44%]
+tests/integration/test_agents.py::TestAttackAgent::test_attack_agent_finding_generation FAILED [ 44%]
+tests/integration/test_agents.py::TestExploitAgent::test_exploit_agent_initialization FAILED [ 45%]
+tests/integration/test_agents.py::TestExploitAgent::test_tier_enforcement PASSED [ 46%]
+tests/integration/test_agents.py::TestExploitAgent::test_exploit_respects_user_decisions FAILED [ 46%]
+tests/integration/test_agents.py::TestExploitAgent::test_simple_poc_generation FAILED [ 47%]
+tests/integration/test_agents.py::TestExploitAgent::test_offline_guide_generation FAILED [ 47%]
+tests/integration/test_agents.py::TestReportAgent::test_report_agent_initialization FAILED [ 48%]
+tests/integration/test_agents.py::TestReportAgent::test_supported_formats PASSED [ 49%]
+tests/integration/test_agents.py::TestReportAgent::test_markdown_generation FAILED [ 49%]
+tests/integration/test_agents.py::TestReportAgent::test_html_generation PASSED [ 50%]
+tests/integration/test_agents.py::TestReportAgent::test_pdf_generation PASSED [ 50%]
+tests/integration/test_agents.py::TestReportAgent::test_json_generation PASSED [ 51%]
+tests/integration/test_agents.py::TestReportAgent::test_executive_summary_generation PASSED [ 52%]
+tests/integration/test_agents.py::TestReportAgent::test_remediation_plan_generation PASSED [ 52%]
+tests/integration/test_agents.py::TestAgentBase::test_agent_lifecycle_hooks FAILED [ 53%]
+tests/integration/test_agents.py::TestAgentBase::test_agent_error_handling FAILED [ 53%]
+tests/integration/test_agents.py::TestAgentBase::test_agent_timeout_handling FAILED [ 54%]
+tests/integration/test_agents.py::TestAgentBase::test_agent_progress_reporting FAILED [ 55%]
+tests/integration/test_agents.py::TestAgentIntegration::test_agent_saves_findings_to_database ERROR [ 55%]
+tests/integration/test_agents.py::TestAgentIntegration::test_agent_updates_scan_progress ERROR [ 56%]
+tests/integration/test_agents.py::TestAgentIntegration::test_agent_emits_websocket_events PASSED [ 57%]
+tests/integration/test_agents.py::TestAgentCoordination::test_agent_handoff_data_format PASSED [ 57%]
+tests/integration/test_agents.py::TestAgentCoordination::test_agent_chain_execution PASSED [ 58%]
+tests/integration/test_api_endpoints.py::TestHealthEndpoint::test_health_check FAILED [ 58%]
+tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_register_user PASSED [ 59%]
+tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_register_user ERROR [ 59%]
+tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_register_duplicate_user ERROR [ 60%]
+tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_login_user ERROR [ 60%]
+tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_login_invalid_credentials FAILED [ 61%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_list_scans_unauthorized FAILED [ 61%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_list_scans_authorized ERROR [ 62%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_get_scan_by_id ERROR [ 63%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_get_nonexistent_scan ERROR [ 63%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_create_scan ERROR [ 64%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_start_scan ERROR [ 65%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_pause_scan ERROR [ 65%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_resume_scan ERROR [ 66%]
+tests/integration/test_api_endpoints.py::TestScanEndpoints::test_cancel_scan ERROR [ 66%]
+tests/integration/test_api_endpoints.py::TestFindingEndpoints::test_list_findings ERROR [ 67%]
+tests/integration/test_api_endpoints.py::TestFindingEndpoints::test_filter_findings_by_severity ERROR [ 68%]
+tests/integration/test_api_endpoints.py::TestDeviceEndpoints::test_list_devices ERROR [ 68%]
+tests/integration/test_api_endpoints.py::TestDeviceEndpoints::test_get_device_by_id ERROR [ 69%]
+tests/integration/test_api_endpoints.py::TestAPKEndpoints::test_list_apks ERROR [ 69%]
+tests/integration/test_api_endpoints.py::TestAPKEndpoints::test_get_apk_by_id ERROR [ 70%]
+tests/integration/test_decision_gate.py::TestDecisionGate::test_decision_gate_blocks_scan ERROR [ 71%]
+tests/integration/test_decision_gate.py::TestDecisionGate::test_submit_decisions ERROR [ 71%]
+tests/integration/test_decision_gate.py::TestDecisionGate::test_bulk_decision_skip_all ERROR [ 72%]
+tests/integration/test_decision_gate.py::TestDecisionGate::test_decision_types ERROR [ 73%]
+tests/integration/test_decision_gate.py::TestDecisionGate::test_invalid_decision_type_rejected ERROR [ 73%]
+tests/integration/test_decision_gate.py::TestDecisionGate::test_decision_for_nonexistent_finding ERROR [ 74%]
+tests/integration/test_decision_gate.py::TestDecisionGateTimeout::test_decision_gate_timeout_defaults_to_skip FAILED [ 74%]
+tests/integration/test_decision_gate.py::TestDecisionGateNotifications::test_decision_gate_entry_emits_event ERROR [ 75%]
+tests/integration/test_decision_gate.py::TestDecisionGateNotifications::test_decision_submission_emits_event ERROR [ 76%]
+tests/integration/test_decision_gate.py::TestDecisionPersistence::test_decision_saved_to_database ERROR [ 76%]
+tests/integration/test_decision_gate.py::TestDecisionPersistence::test_decision_timestamp_recorded ERROR [ 77%]
+tests/integration/test_scan_workflow.py::TestScanWorkflow::test_full_scan_workflow ERROR [ 77%]
+tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_state_transitions FAILED [ 78%]
+tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_phase_progression FAILED [ 79%]
+tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_can_be_paused_and_resumed ERROR [ 79%]
+tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_can_be_cancelled ERROR [ 80%]
+tests/integration/test_scan_workflow.py::TestScanAutonomyLevels::test_manual_mode_requires_decisions ERROR [ 80%]
+tests/integration/test_scan_workflow.py::TestScanAutonomyLevels::test_semi_auto_mode_stops_before_exploit ERROR [ 81%]
+tests/integration/test_scan_workflow.py::TestScanAutonomyLevels::test_full_auto_mode_completes_automatically ERROR [ 82%]
+tests/integration/test_scan_workflow.py::TestScanErrorHandling::test_scan_with_invalid_apk_fails ERROR [ 82%]
+tests/integration/test_scan_workflow.py::TestScanErrorHandling::test_scan_with_invalid_device_fails ERROR [ 83%]
+tests/integration/test_scan_workflow.py::TestScanErrorHandling::test_cannot_start_already_running_scan ERROR [ 84%]
+tests/integration/test_scan_workflow.py::TestScanProgress::test_scan_progress_updates ERROR [ 84%]
+tests/integration/test_scan_workflow.py::TestScanProgress::test_scan_phase_tracking ERROR [ 85%]
+tests/integration/test_websocket.py::TestWebSocketConnection::test_websocket_connection PASSED [ 85%]
+tests/integration/test_websocket.py::TestWebSocketConnection::test_websocket_authentication PASSED [ 86%]
+tests/integration/test_websocket.py::TestWebSocketConnection::test_websocket_disconnect_cleanup PASSED [ 87%]
+tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_started_event FAILED [ 87%]
+tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_progress_event FAILED [ 88%]
+tests/integration/test_websocket.py::TestScanProgressEvents::test_state_changed_event FAILED [ 88%]
+tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_completed_event FAILED [ 89%]
+tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_failed_event FAILED [ 90%]
+tests/integration/test_websocket.py::TestFindingEvents::test_finding_discovered_event FAILED [ 90%]
+tests/integration/test_websocket.py::TestFindingEvents::test_finding_updated_event FAILED [ 91%]
+tests/integration/test_websocket.py::TestDecisionGateEvents::test_decision_gate_entered_event FAILED [ 92%]
+tests/integration/test_websocket.py::TestDecisionGateEvents::test_decision_submitted_event FAILED [ 92%]
+tests/integration/test_websocket.py::TestDecisionGateEvents::test_decision_processed_event FAILED [ 93%]
+tests/integration/test_websocket.py::TestAgentEvents::test_agent_started_event FAILED [ 93%]
+tests/integration/test_websocket.py::TestAgentEvents::test_agent_progress_event FAILED [ 94%]
+tests/integration/test_websocket.py::TestAgentEvents::test_agent_completed_event FAILED [ 95%]
+tests/integration/test_websocket.py::TestAgentEvents::test_agent_failed_event FAILED [ 95%]
+tests/integration/test_websocket.py::TestReportEvents::test_report_progress_event FAILED [ 96%]
+tests/integration/test_websocket.py::TestReportEvents::test_report_completed_event FAILED [ 96%]
+tests/integration/test_websocket.py::TestReportEvents::test_report_failed_event FAILED [ 97%]
+tests/integration/test_websocket.py::TestWebSocketBroadcasting::test_broadcast_to_scan_subscribers FAILED [ 98%]
+tests/integration/test_websocket.py::TestWebSocketBroadcasting::test_broadcast_only_to_subscribed_scans FAILED [ 98%]
+tests/integration/test_websocket.py::TestWebSocketReconnection::test_client_reconnects_receive_missed_events PASSED [ 99%]
+tests/integration/test_websocket.py::TestWebSocketReconnection::test_stale_connections_cleaned_up FAILED [100%]
+tests/integration/test_websocket.py::TestWebSocketReconnection::test_stale_connections_cleaned_up ERROR [100%]
+
+==================================== ERRORS ====================================
+_ ERROR at setup of TestDecisionService.test_request_decisions_blocks_until_response _
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_ ERROR at setup of TestDecisionService.test_decision_timeout_applies_default __
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+__ ERROR at setup of TestDecisionService.test_submit_decisions_unblocks_scan ___
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_ ERROR at setup of TestDecisionService.test_submit_decisions_validates_input __
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_ ERROR at setup of TestDecisionService.test_submit_decisions_rejects_non_waiting_scan _
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+______ ERROR at setup of TestDecisionService.test_bulk_decision_skip_all _______
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+____ ERROR at setup of TestDecisionService.test_bulk_decision_approve_safe _____
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+__ ERROR at setup of TestDecisionService.test_bulk_decision_approve_tier_0_1 ___
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+____ ERROR at setup of TestDecisionService.test_bulk_decision_skip_tier_3_4 ____
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+____ ERROR at setup of TestDecisionService.test_bulk_decision_unknown_rule _____
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_______ ERROR at setup of TestDecisionService.test_get_pending_decisions _______
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+__ ERROR at setup of TestDecisionService.test_serialize_finding_for_decision ___
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_______ ERROR at setup of TestDecisionService.test_decision_persistence ________
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_____ ERROR at setup of TestDecisionService.test_event_emission_on_request _____
+E   TypeError: can only concatenate str (not "builtin_function_or_method") to str
+_ ERROR at setup of TestAgentIntegration.test_agent_saves_findings_to_database _
+E   RuntimeError: Task <Task pending name='Task-78' coro=<_wrap_async_fixture.<locals>._async_fixture_wrapper.<locals>.setup() running at /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:355> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.6/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:182]> got Future <Future pending cb=[Protocol._on_waiter_completed()]> attached to a different loop
+___ ERROR at setup of TestAgentIntegration.test_agent_updates_scan_progress ____
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+__________ ERROR at teardown of TestAuthEndpoints.test_register_user ___________
+E   RuntimeError: Task <Task pending name='Task-101' coro=<_wrap_asyncgen_fixture.<locals>._asyncgen_fixture_wrapper.<locals>.finalizer.<locals>.async_finalizer() running at /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:327> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.6/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:182]> got Future <Future pending cb=[Protocol._on_waiter_completed()]> attached to a different loop
+------------------------------ Captured log call -------------------------------
+WARNING  passlib.handlers.bcrypt:bcrypt.py:622 (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+              ^^^^^^^^^^^^^^^^^
+AttributeError: module 'bcrypt' has no attribute '__about__'
+_______ ERROR at setup of TestAuthEndpoints.test_register_duplicate_user _______
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_____________ ERROR at setup of TestAuthEndpoints.test_login_user ______________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+________ ERROR at setup of TestScanEndpoints.test_list_scans_authorized ________
+E   RuntimeError: Task <Task pending name='Task-129' coro=<_wrap_async_fixture.<locals>._async_fixture_wrapper.<locals>.setup() running at /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:355> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.6/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:182]> got Future <Future pending cb=[Protocol._on_waiter_completed()]> attached to a different loop
+___________ ERROR at setup of TestScanEndpoints.test_get_scan_by_id ____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+________ ERROR at setup of TestScanEndpoints.test_get_nonexistent_scan _________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_____________ ERROR at setup of TestScanEndpoints.test_create_scan _____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_____________ ERROR at setup of TestScanEndpoints.test_start_scan ______________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_____________ ERROR at setup of TestScanEndpoints.test_pause_scan ______________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_____________ ERROR at setup of TestScanEndpoints.test_resume_scan _____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_____________ ERROR at setup of TestScanEndpoints.test_cancel_scan _____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+__________ ERROR at setup of TestFindingEndpoints.test_list_findings ___________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+___ ERROR at setup of TestFindingEndpoints.test_filter_findings_by_severity ____
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+___________ ERROR at setup of TestDeviceEndpoints.test_list_devices ____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_________ ERROR at setup of TestDeviceEndpoints.test_get_device_by_id __________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+______________ ERROR at setup of TestAPKEndpoints.test_list_apks _______________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+____________ ERROR at setup of TestAPKEndpoints.test_get_apk_by_id _____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+______ ERROR at setup of TestDecisionGate.test_decision_gate_blocks_scan _______
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+___________ ERROR at setup of TestDecisionGate.test_submit_decisions ___________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+________ ERROR at setup of TestDecisionGate.test_bulk_decision_skip_all ________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+____________ ERROR at setup of TestDecisionGate.test_decision_types ____________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+____ ERROR at setup of TestDecisionGate.test_invalid_decision_type_rejected ____
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+___ ERROR at setup of TestDecisionGate.test_decision_for_nonexistent_finding ___
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at setup of TestDecisionGateNotifications.test_decision_gate_entry_emits_event _
+E   RuntimeError: Task <Task pending name='Task-250' coro=<_wrap_async_fixture.<locals>._async_fixture_wrapper.<locals>.setup() running at /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:355> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.6/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:182]> got Future <Future pending cb=[Protocol._on_waiter_completed()]> attached to a different loop
+_ ERROR at setup of TestDecisionGateNotifications.test_decision_submission_emits_event _
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+__ ERROR at setup of TestDecisionPersistence.test_decision_saved_to_database ___
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+__ ERROR at setup of TestDecisionPersistence.test_decision_timestamp_recorded __
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+__________ ERROR at setup of TestScanWorkflow.test_full_scan_workflow __________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+____ ERROR at setup of TestScanWorkflow.test_scan_can_be_paused_and_resumed ____
+E   RuntimeError: Task <Task pending name='Task-282' coro=<_wrap_async_fixture.<locals>._async_fixture_wrapper.<locals>.setup() running at /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:355> cb=[_run_until_complete_cb() at /opt/homebrew/Cellar/python@3.12/3.12.6/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/base_events.py:182]> got Future <Future pending cb=[Protocol._on_waiter_completed()]> attached to a different loop
+________ ERROR at setup of TestScanWorkflow.test_scan_can_be_cancelled _________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at setup of TestScanAutonomyLevels.test_manual_mode_requires_decisions _
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at setup of TestScanAutonomyLevels.test_semi_auto_mode_stops_before_exploit _
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at setup of TestScanAutonomyLevels.test_full_auto_mode_completes_automatically _
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+___ ERROR at setup of TestScanErrorHandling.test_scan_with_invalid_apk_fails ___
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at setup of TestScanErrorHandling.test_scan_with_invalid_device_fails __
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at setup of TestScanErrorHandling.test_cannot_start_already_running_scan _
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+________ ERROR at setup of TestScanProgress.test_scan_progress_updates _________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_________ ERROR at setup of TestScanProgress.test_scan_phase_tracking __________
+E   asyncpg.exceptions._base.InterfaceError: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.InterfaceError: <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+    [SQL: SELECT users.id, users.email, users.password_hash, users.name, users.team_id, users.role, users.is_active, users.created_at, users.last_login 
+    FROM users 
+    WHERE users.email = $1::VARCHAR]
+    [parameters: ('test@example.com',)]
+    (Background on this error at: https://sqlalche.me/e/20/rvf5)
+_ ERROR at teardown of TestWebSocketReconnection.test_stale_connections_cleaned_up _
+E   RuntimeError: Event loop is closed
+=================================== FAILURES ===================================
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_health.py:10: AttributeError: 'async_generator' object has no attribute 'get'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_health.py:22: AttributeError: 'async_generator' object has no attribute 'get'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/mcp/router.py:113: app.mcp.base.ToolError: [router] All tools for capability code_analysis failed
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/agents/test_attack.py:137: assert 0 > 0
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/agents/test_attack.py:176: KeyError: 'output'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/agents/test_attack.py:334: AssertionError: assert <AgentStatus....NG: 'running'> == <AgentStatus....: 'completed'>
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/recon.py:315: KeyError: 'manifest_xml'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/recon.py:83: TypeError: BaseAgent.__init__() got an unexpected keyword argument 'apk_path'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:49: AssertionError: Missing step: _analyze_binary
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/attack.py:506: TypeError: BaseAgent.__init__() got an unexpected keyword argument 'attack_surface'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:101: AssertionError: Missing category method: _test_storage_category
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:110: TypeError: AgentConfig.__init__() got an unexpected keyword argument 'categories'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/exploit.py:53: TypeError: BaseAgent.__init__() got an unexpected keyword argument 'findings'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:156: ModuleNotFoundError: No module named 'app.schemas.finding'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:176: ModuleNotFoundError: No module named 'app.schemas.finding'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:194: ModuleNotFoundError: No module named 'app.schemas.finding'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:218: TypeError: AgentConfig.__init__() got an unexpected keyword argument 'formats'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:244: ModuleNotFoundError: No module named 'app.schemas.finding'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:307: TypeError: Can't instantiate abstract class TestAgent without an implementation for abstract methods '_calculate_confidence', '_generate_reasoning', '_on_handoff', '_on_initialize'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:327: TypeError: Can't instantiate abstract class FailingAgent without an implementation for abstract methods '_calculate_confidence', '_generate_reasoning', '_on_handoff', '_on_initialize'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:345: TypeError: Can't instantiate abstract class SlowAgent without an implementation for abstract methods '_calculate_confidence', '_generate_reasoning', '_on_handoff', '_on_initialize'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_agents.py:363: TypeError: Can't instantiate abstract class ProgressAgent without an implementation for abstract methods '_calculate_confidence', '_generate_reasoning', '_on_handoff', '_on_initialize'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_api_endpoints.py:19: AssertionError: assert 'database' in {'environment': 'development', 'rag_enabled': False, 'status': 'healthy', 'tools': {}, ...}
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: sqlalchemy.exc.InterfaceError: (sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: cannot perform operation: another operation is in progress
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_api_endpoints.py:81: assert 307 in [401, 200]
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_decision_gate.py:247: ModuleNotFoundError: No module named 'app.services.decision_gate'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_scan_workflow.py:59: ModuleNotFoundError: No module named 'app.orchestrator.state_machine'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_scan_workflow.py:95: ModuleNotFoundError: No module named 'app.schemas.scan'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:36: ModuleNotFoundError: No module named 'app.websockets'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:53: ImportError: cannot import name 'ScanProgressEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:69: ImportError: cannot import name 'StateChangedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:83: ImportError: cannot import name 'ScanCompletedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:97: ImportError: cannot import name 'ScanFailedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:114: ImportError: cannot import name 'FindingDiscoveredEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:130: ImportError: cannot import name 'FindingUpdatedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:150: ImportError: cannot import name 'DecisionGateEnteredEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:164: ImportError: cannot import name 'DecisionSubmittedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:178: ImportError: cannot import name 'DecisionProcessedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:196: ImportError: cannot import name 'AgentStartedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:210: ImportError: cannot import name 'AgentProgressEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:226: ImportError: cannot import name 'AgentCompletedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:241: ImportError: cannot import name 'AgentFailedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:259: ImportError: cannot import name 'ReportProgressEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:274: ImportError: cannot import name 'ReportCompletedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:292: ImportError: cannot import name 'ReportFailedEvent' from 'app.schemas.websocket' (/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/schemas/websocket.py)
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:310: ModuleNotFoundError: No module named 'app.websockets'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:321: ModuleNotFoundError: No module named 'app.websockets'
+/Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_websocket.py:341: ModuleNotFoundError: No module named 'app.websockets'
+=============================== warnings summary ===============================
+venv/lib/python3.12/site-packages/passlib/utils/__init__.py:854
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/passlib/utils/__init__.py:854: DeprecationWarning: 'crypt' is deprecated and slated for removal in Python 3.13
+    from crypt import crypt as _crypt
+
+venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:271
+venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:271
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:271: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.5/migration/
+    warnings.warn(DEPRECATION_MESSAGE, DeprecationWarning)
+
+venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:321
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pydantic/_internal/_config.py:321: UserWarning: Valid config keys have changed in V2:
+  * 'schema_extra' has been renamed to 'json_schema_extra'
+    warnings.warn(message, UserWarning)
+
+app/api/websocket.py:170
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/api/websocket.py:170: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/integration/test_decision_gate.py:244
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/integration/test_decision_gate.py:244: PytestUnknownMarkWarning: Unknown pytest.mark.timeout - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.timeout(10)  # Set test timeout
+
+tests/test_decisions.py: 14 warnings
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:56: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    created_at=datetime.utcnow(),
+
+tests/test_decisions.py: 14 warnings
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:57: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    updated_at=datetime.utcnow()
+
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_0
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:372: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    created_at=datetime.utcnow(),
+
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_0
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:373: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    updated_at=datetime.utcnow()
+
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_1_safe
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:397: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    created_at=datetime.utcnow(),
+
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_1_safe
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:398: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    updated_at=datetime.utcnow()
+
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_3_dangerous
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:422: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    created_at=datetime.utcnow(),
+
+tests/test_decisions.py::TestDecisionService::test_recommend_decision_tier_3_dangerous
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/test_decisions.py:423: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    updated_at=datetime.utcnow()
+
+tests/test_decisions.py::TestDecisionAPI::test_get_pending_decisions_endpoint
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:749: DeprecationWarning: The event_loop fixture provided by pytest-asyncio has been redefined in
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/tests/conftest.py:38
+  Replacing the event_loop fixture with a custom implementation is deprecated
+  and will lead to errors in the future.
+  If you want to request an asyncio event loop with a scope other than function
+  scope, use the "scope" argument to the asyncio mark when marking the tests.
+  If you want to return different types of event loops, use the event_loop_policy
+  fixture.
+  
+    warnings.warn(
+
+tests/agents/test_attack.py::test_assess_exploitability
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/attack.py:119: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "timestamp": datetime.utcnow().isoformat(),
+
+tests/agents/test_attack.py::test_attack_agent_execution
+tests/agents/test_recon.py::test_recon_agent_execution
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/base.py:168: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self.start_time = datetime.utcnow()
+
+tests/agents/test_attack.py::test_attack_agent_execution
+  <string>:13: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/agents/test_attack.py::test_attack_agent_execution
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/base.py:290: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return (datetime.utcnow() - self.start_time).total_seconds()
+
+tests/agents/test_exploit.py::TestExploitAgent::test_tier_0_2_automated_poc
+tests/agents/test_exploit.py::TestExploitAgent::test_storage_exploitation
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/exploit.py:604: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "execution_time": datetime.utcnow().isoformat()
+
+tests/agents/test_exploit.py::TestExploitAgent::test_platform_exploitation_with_screenshot
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/exploit.py:670: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "execution_time": datetime.utcnow().isoformat()
+
+tests/agents/test_exploit.py::TestExploitAgent::test_platform_exploitation_with_screenshot
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/exploit.py:1115: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+
+tests/agents/test_exploit.py::TestExploitAgent::test_frida_integration_code_exploit
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/app/agents/exploit.py:958: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "execution_time": datetime.utcnow().isoformat()
+
+tests/integration/test_websocket.py::TestWebSocketReconnection::test_stale_connections_cleaned_up
+  /Users/pradeepsuvarna/Desktop/My_work/claude/v2-droidguard-ai/Droidv2/backend/venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:808: DeprecationWarning: pytest-asyncio detected an unclosed event loop when tearing down the event_loop
+  fixture: <_UnixSelectorEventLoop running=False closed=False debug=False>
+  pytest-asyncio will close the event loop for you, but future versions of the
+  library will no longer do so. In order to ensure compatibility with future
+  versions, please make sure that:
+      1. Any custom "event_loop" fixture properly closes the loop after yielding it
+      2. The scopes of your custom "event_loop" fixtures do not overlap
+      3. Your code does not modify the event loop in async fixtures or tests
+  
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_health.py::test_health_check - AttributeError: 'async_gener...
+FAILED tests/test_health.py::test_root_endpoint - AttributeError: 'async_gene...
+FAILED tests/test_mcp.py::test_tool_router_fallback - app.mcp.base.ToolError:...
+FAILED tests/agents/test_attack.py::test_get_tests_to_run - assert 0 > 0
+FAILED tests/agents/test_attack.py::test_test_storage_sharedprefs - KeyError:...
+FAILED tests/agents/test_attack.py::test_attack_agent_execution - AssertionEr...
+FAILED tests/agents/test_recon.py::test_recon_agent_execution - KeyError: 'ma...
+FAILED tests/integration/test_agents.py::TestReconAgent::test_recon_agent_initialization
+FAILED tests/integration/test_agents.py::TestReconAgent::test_recon_agent_has_all_steps
+FAILED tests/integration/test_agents.py::TestAttackAgent::test_attack_agent_initialization
+FAILED tests/integration/test_agents.py::TestAttackAgent::test_attack_categories_exist
+FAILED tests/integration/test_agents.py::TestAttackAgent::test_attack_agent_finding_generation
+FAILED tests/integration/test_agents.py::TestExploitAgent::test_exploit_agent_initialization
+FAILED tests/integration/test_agents.py::TestExploitAgent::test_exploit_respects_user_decisions
+FAILED tests/integration/test_agents.py::TestExploitAgent::test_simple_poc_generation
+FAILED tests/integration/test_agents.py::TestExploitAgent::test_offline_guide_generation
+FAILED tests/integration/test_agents.py::TestReportAgent::test_report_agent_initialization
+FAILED tests/integration/test_agents.py::TestReportAgent::test_markdown_generation
+FAILED tests/integration/test_agents.py::TestAgentBase::test_agent_lifecycle_hooks
+FAILED tests/integration/test_agents.py::TestAgentBase::test_agent_error_handling
+FAILED tests/integration/test_agents.py::TestAgentBase::test_agent_timeout_handling
+FAILED tests/integration/test_agents.py::TestAgentBase::test_agent_progress_reporting
+FAILED tests/integration/test_api_endpoints.py::TestHealthEndpoint::test_health_check
+FAILED tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_login_invalid_credentials
+FAILED tests/integration/test_api_endpoints.py::TestScanEndpoints::test_list_scans_unauthorized
+FAILED tests/integration/test_decision_gate.py::TestDecisionGateTimeout::test_decision_gate_timeout_defaults_to_skip
+FAILED tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_state_transitions
+FAILED tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_phase_progression
+FAILED tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_started_event
+FAILED tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_progress_event
+FAILED tests/integration/test_websocket.py::TestScanProgressEvents::test_state_changed_event
+FAILED tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_completed_event
+FAILED tests/integration/test_websocket.py::TestScanProgressEvents::test_scan_failed_event
+FAILED tests/integration/test_websocket.py::TestFindingEvents::test_finding_discovered_event
+FAILED tests/integration/test_websocket.py::TestFindingEvents::test_finding_updated_event
+FAILED tests/integration/test_websocket.py::TestDecisionGateEvents::test_decision_gate_entered_event
+FAILED tests/integration/test_websocket.py::TestDecisionGateEvents::test_decision_submitted_event
+FAILED tests/integration/test_websocket.py::TestDecisionGateEvents::test_decision_processed_event
+FAILED tests/integration/test_websocket.py::TestAgentEvents::test_agent_started_event
+FAILED tests/integration/test_websocket.py::TestAgentEvents::test_agent_progress_event
+FAILED tests/integration/test_websocket.py::TestAgentEvents::test_agent_completed_event
+FAILED tests/integration/test_websocket.py::TestAgentEvents::test_agent_failed_event
+FAILED tests/integration/test_websocket.py::TestReportEvents::test_report_progress_event
+FAILED tests/integration/test_websocket.py::TestReportEvents::test_report_completed_event
+FAILED tests/integration/test_websocket.py::TestReportEvents::test_report_failed_event
+FAILED tests/integration/test_websocket.py::TestWebSocketBroadcasting::test_broadcast_to_scan_subscribers
+FAILED tests/integration/test_websocket.py::TestWebSocketBroadcasting::test_broadcast_only_to_subscribed_scans
+FAILED tests/integration/test_websocket.py::TestWebSocketReconnection::test_stale_connections_cleaned_up
+ERROR tests/test_decisions.py::TestDecisionService::test_request_decisions_blocks_until_response
+ERROR tests/test_decisions.py::TestDecisionService::test_decision_timeout_applies_default
+ERROR tests/test_decisions.py::TestDecisionService::test_submit_decisions_unblocks_scan
+ERROR tests/test_decisions.py::TestDecisionService::test_submit_decisions_validates_input
+ERROR tests/test_decisions.py::TestDecisionService::test_submit_decisions_rejects_non_waiting_scan
+ERROR tests/test_decisions.py::TestDecisionService::test_bulk_decision_skip_all
+ERROR tests/test_decisions.py::TestDecisionService::test_bulk_decision_approve_safe
+ERROR tests/test_decisions.py::TestDecisionService::test_bulk_decision_approve_tier_0_1
+ERROR tests/test_decisions.py::TestDecisionService::test_bulk_decision_skip_tier_3_4
+ERROR tests/test_decisions.py::TestDecisionService::test_bulk_decision_unknown_rule
+ERROR tests/test_decisions.py::TestDecisionService::test_get_pending_decisions
+ERROR tests/test_decisions.py::TestDecisionService::test_serialize_finding_for_decision
+ERROR tests/test_decisions.py::TestDecisionService::test_decision_persistence
+ERROR tests/test_decisions.py::TestDecisionService::test_event_emission_on_request
+ERROR tests/integration/test_agents.py::TestAgentIntegration::test_agent_saves_findings_to_database
+ERROR tests/integration/test_agents.py::TestAgentIntegration::test_agent_updates_scan_progress
+ERROR tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_register_user
+ERROR tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_register_duplicate_user
+ERROR tests/integration/test_api_endpoints.py::TestAuthEndpoints::test_login_user
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_list_scans_authorized
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_get_scan_by_id
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_get_nonexistent_scan
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_create_scan
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_start_scan
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_pause_scan
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_resume_scan
+ERROR tests/integration/test_api_endpoints.py::TestScanEndpoints::test_cancel_scan
+ERROR tests/integration/test_api_endpoints.py::TestFindingEndpoints::test_list_findings
+ERROR tests/integration/test_api_endpoints.py::TestFindingEndpoints::test_filter_findings_by_severity
+ERROR tests/integration/test_api_endpoints.py::TestDeviceEndpoints::test_list_devices
+ERROR tests/integration/test_api_endpoints.py::TestDeviceEndpoints::test_get_device_by_id
+ERROR tests/integration/test_api_endpoints.py::TestAPKEndpoints::test_list_apks
+ERROR tests/integration/test_api_endpoints.py::TestAPKEndpoints::test_get_apk_by_id
+ERROR tests/integration/test_decision_gate.py::TestDecisionGate::test_decision_gate_blocks_scan
+ERROR tests/integration/test_decision_gate.py::TestDecisionGate::test_submit_decisions
+ERROR tests/integration/test_decision_gate.py::TestDecisionGate::test_bulk_decision_skip_all
+ERROR tests/integration/test_decision_gate.py::TestDecisionGate::test_decision_types
+ERROR tests/integration/test_decision_gate.py::TestDecisionGate::test_invalid_decision_type_rejected
+ERROR tests/integration/test_decision_gate.py::TestDecisionGate::test_decision_for_nonexistent_finding
+ERROR tests/integration/test_decision_gate.py::TestDecisionGateNotifications::test_decision_gate_entry_emits_event
+ERROR tests/integration/test_decision_gate.py::TestDecisionGateNotifications::test_decision_submission_emits_event
+ERROR tests/integration/test_decision_gate.py::TestDecisionPersistence::test_decision_saved_to_database
+ERROR tests/integration/test_decision_gate.py::TestDecisionPersistence::test_decision_timestamp_recorded
+ERROR tests/integration/test_scan_workflow.py::TestScanWorkflow::test_full_scan_workflow
+ERROR tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_can_be_paused_and_resumed
+ERROR tests/integration/test_scan_workflow.py::TestScanWorkflow::test_scan_can_be_cancelled
+ERROR tests/integration/test_scan_workflow.py::TestScanAutonomyLevels::test_manual_mode_requires_decisions
+ERROR tests/integration/test_scan_workflow.py::TestScanAutonomyLevels::test_semi_auto_mode_stops_before_exploit
+ERROR tests/integration/test_scan_workflow.py::TestScanAutonomyLevels::test_full_auto_mode_completes_automatically
+ERROR tests/integration/test_scan_workflow.py::TestScanErrorHandling::test_scan_with_invalid_apk_fails
+ERROR tests/integration/test_scan_workflow.py::TestScanErrorHandling::test_scan_with_invalid_device_fails
+ERROR tests/integration/test_scan_workflow.py::TestScanErrorHandling::test_cannot_start_already_running_scan
+ERROR tests/integration/test_scan_workflow.py::TestScanProgress::test_scan_progress_updates
+ERROR tests/integration/test_scan_workflow.py::TestScanProgress::test_scan_phase_tracking
+ERROR tests/integration/test_websocket.py::TestWebSocketReconnection::test_stale_connections_cleaned_up
+============ 48 failed, 62 passed, 52 warnings, 55 errors in 9.63s =============
+sys:1: RuntimeWarning: coroutine '_wrap_asyncgen_fixture.<locals>._asyncgen_fixture_wrapper.<locals>.finalizer.<locals>.async_finalizer' was never awaited
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback

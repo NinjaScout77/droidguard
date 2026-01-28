@@ -32,8 +32,9 @@ from ..core.database import Base
 class UserRole(str, enum.Enum):
     """User role enumeration."""
 
-    ADMIN = "admin"
-    MEMBER = "member"
+    SUPERADMIN = "SUPERADMIN"  # System-wide administrator
+    ADMIN = "ADMIN"            # Team administrator
+    MEMBER = "MEMBER"          # Team member
 
 
 class ScanStatus(str, enum.Enum):
@@ -118,19 +119,35 @@ class User(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     email = Column(String(255), unique=True, nullable=False, index=True)
-    password_hash = Column(String(255), nullable=False)
+    password_hash = Column(String(255), nullable=False)  # ALWAYS hashed with bcrypt
     name = Column(String(255))
     team_id = Column(UUID(as_uuid=True), ForeignKey("teams.id", ondelete="SET NULL"), index=True)
     role = Column(Enum(UserRole), default=UserRole.MEMBER)
     is_active = Column(Boolean, default=True)
+    is_verified = Column(Boolean, default=False)  # Email verification status
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     last_login = Column(DateTime(timezone=True))
+    password_changed_at = Column(DateTime(timezone=True))
 
     # Relationships
     team = relationship("Team", back_populates="users")
     uploaded_apks = relationship("APK", back_populates="uploader")
     started_scans = relationship("Scan", back_populates="starter")
     audit_logs = relationship("AuditLog", back_populates="user")
+
+    def is_superadmin(self) -> bool:
+        """Check if user is a superadmin."""
+        return self.role == UserRole.SUPERADMIN
+
+    def is_team_admin(self) -> bool:
+        """Check if user is a team admin or superadmin."""
+        return self.role in [UserRole.ADMIN, UserRole.SUPERADMIN]
+
+    def can_access_team(self, team_id) -> bool:
+        """Check if user can access a specific team."""
+        if self.is_superadmin():
+            return True
+        return str(self.team_id) == str(team_id)
 
 
 class Device(Base):

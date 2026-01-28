@@ -553,7 +553,7 @@ Enable Retrieval Augmented Generation for enhanced knowledge.
 - Embedding model
 
 **When to Enable**:
-- Production deployments
+- Production s
 - Need for historical context
 - Learning from previous scans
 

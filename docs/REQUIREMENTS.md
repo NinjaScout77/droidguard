@@ -466,7 +466,7 @@ droidguard report generate <scan_id> --format markdown
 - Full audit trail for compliance
 
 ### Operational Constraints
-- Docker-based deployment
+- Docker-based 
 - PostgreSQL for persistence
 - Ollama for LLM (local inference)
 

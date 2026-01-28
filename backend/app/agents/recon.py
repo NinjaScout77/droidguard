@@ -88,10 +88,21 @@ class ReconAgent(BaseAgent):
 
         Args:
             context: Initialization context containing apk_path, build_type, etc.
+
+        Raises:
+            ValueError: If APK path is missing or invalid
         """
-        self.apk_path = context["apk_path"]
-        self.build_type = context["build_type"]
-        self.categories = context["categories"]
+        # Validate APK path
+        apk_path = context.get("apk_path", "")
+        if not apk_path:
+            raise ValueError("APK path is required but not provided in context")
+
+        if not os.path.exists(apk_path):
+            raise ValueError(f"APK file not found at path: {apk_path}")
+
+        self.apk_path = apk_path
+        self.build_type = context.get("build_type", "production")
+        self.categories = context.get("categories", [])
         self.api_testing = context.get("api_testing_enabled", True)
         self.binary_analysis = context.get("binary_analysis_enabled", False)
 
@@ -214,6 +225,15 @@ class ReconAgent(BaseAgent):
             prompt,
             response_format="json"
         )
+
+        # Validate LLM response - return empty dict with defaults if malformed
+        if not isinstance(analysis, dict):
+            return {
+                "exported_components": [],
+                "permissions": [],
+                "dangerous_permissions": [],
+                "deep_links": []
+            }
 
         return analysis
 

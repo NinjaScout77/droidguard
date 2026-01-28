@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # ============================================================================
-# DroidGuard AI v2.0 - Production Deployment Script
+# DroidGuard AI v2.0 - Production  Script
 # ============================================================================
 
 set -euo pipefail
@@ -63,11 +63,11 @@ check_prerequisites() {
 }
 
 backup_database() {
-    log_info "Creating database backup before deployment..."
+    log_info "Creating database backup before ..."
 
     if docker ps | grep -q droidguard-db; then
         "${SCRIPT_DIR}/backup.sh" || {
-            log_warning "Backup failed, but continuing deployment"
+            log_warning "Backup failed, but continuing "
         }
     else
         log_warning "Database not running, skipping backup"
@@ -167,7 +167,7 @@ wait_for_services() {
 }
 
 show_status() {
-    log_info "Deployment status:"
+    log_info " status:"
     echo ""
     docker-compose -f "$COMPOSE_FILE" ps
     echo ""
@@ -185,7 +185,7 @@ cleanup_old_images() {
 
 main() {
     echo "╔════════════════════════════════════════════════════════════════╗"
-    echo "║         DroidGuard AI v2.0 - Production Deployment            ║"
+    echo "║         DroidGuard AI v2.0 - Production             ║"
     echo "╚════════════════════════════════════════════════════════════════╝"
     echo ""
 
@@ -225,7 +225,7 @@ main() {
         esac
     done
 
-    # Deployment steps
+    #  steps
     check_prerequisites
 
     if [[ "$SKIP_BACKUP" == false ]]; then
@@ -250,7 +250,7 @@ main() {
 
     echo ""
     echo "╔════════════════════════════════════════════════════════════════╗"
-    echo "║              Deployment Completed Successfully!               ║"
+    echo "║               Completed Successfully!               ║"
     echo "╚════════════════════════════════════════════════════════════════╝"
     echo ""
     log_info "API URL: https://$(hostname)"

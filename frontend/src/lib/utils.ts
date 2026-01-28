@@ -16,8 +16,13 @@ export function cn(...inputs: ClassValue[]) {
 /**
  * Format date to readable string
  */
-export function formatDate(date: string | Date): string {
-  return format(new Date(date), 'MMM d, yyyy HH:mm');
+export function formatDate(date: string | Date | null | undefined): string {
+  if (!date) return 'N/A';
+  try {
+    return format(new Date(date), 'MMM d, yyyy HH:mm');
+  } catch {
+    return 'Invalid Date';
+  }
 }
 
 /**

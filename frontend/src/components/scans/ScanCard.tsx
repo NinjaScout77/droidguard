@@ -32,8 +32,8 @@ export function ScanCard({ scan }: ScanCardProps) {
         <CardHeader>
           <div className="flex items-start justify-between">
             <div className="space-y-1">
-              <CardTitle className="text-lg">{scan.apk_name || scan.package_name}</CardTitle>
-              <CardDescription>{formatRelativeTime(scan.created_at)}</CardDescription>
+              <CardTitle className="text-lg">{scan.apk_name || scan.package_name || 'Unknown APK'}</CardTitle>
+              <CardDescription>{scan.started_at ? formatRelativeTime(scan.started_at) : 'Not started'}</CardDescription>
             </div>
             {getStatusIcon()}
           </div>

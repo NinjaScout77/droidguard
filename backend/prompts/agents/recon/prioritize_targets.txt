@@ -1,0 +1,29 @@
+Given the following attack surface analysis for an Android application, prioritize the targets for security testing.
+
+Attack Surface:
+{attack_surface}
+
+Build Type: {build_type}
+Test Categories: {categories}
+
+Respond in JSON format:
+{{
+  "high_value_targets": [
+    {{
+      "target": "target description",
+      "type": "component|api|crypto|storage|network",
+      "priority": "critical|high|medium|low",
+      "reason": "why this is high value"
+    }}
+  ],
+  "attack_vectors": [
+    {{
+      "name": "attack vector name",
+      "description": "how to exploit",
+      "targets": ["affected components"],
+      "tools_needed": ["required tools"]
+    }}
+  ],
+  "suggested_test_order": ["ordered list of test categories"],
+  "skip_tests": ["tests that can be skipped and why"]
+}}

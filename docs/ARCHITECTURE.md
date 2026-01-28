@@ -731,5 +731,5 @@ class AuditEntry:
 | **LLM** | Ollama | Local LLM inference |
 | **Frontend** | React + TypeScript | Web UI |
 | **CLI** | Python + Click | Command line |
-| **Container** | Docker + Compose | Deployment |
+| **Container** | Docker + Compose |  |
 | **MCP** | JSON-RPC 2.0 | Tool communication |

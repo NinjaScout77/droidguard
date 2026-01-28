@@ -7,7 +7,7 @@ from datetime import datetime
 from unittest.mock import Mock, AsyncMock, patch
 
 from app.services.decision import DecisionService
-from app.models.models import Finding, ExploitDecision, Severity, FindingStatus
+from app.models.models import Finding, ExploitDecision, FindingSeverity, FindingStatus
 from app.core.events import EventEmitter
 
 
@@ -41,7 +41,7 @@ def sample_findings():
             scan_id=uuid4(),
             title="Exported Activity",
             description="MainActivity is exported",
-            severity=Severity.MEDIUM,
+            severity=FindingSeverity.MEDIUM,
             category="component_security",
             affected_component="MainActivity",
             evidence={"exported": True},
@@ -52,7 +52,7 @@ def sample_findings():
                 "safe_poc_possible": True
             },
             cvss_score=5.3,
-            status=FindingStatus.PENDING,
+            status=FindingStatus.OPEN,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
         ),
@@ -61,10 +61,10 @@ def sample_findings():
             scan_id=uuid4(),
             title="SQL Injection",
             description="Potential SQL injection in search",
-            severity=Severity.HIGH,
+            severity=FindingSeverity.HIGH,
             category="injection",
             affected_component="SearchActivity",
-            evidence={"query": "SELECT * FROM users WHERE name='" + input + "'"},
+            evidence={"query": "SELECT * FROM users WHERE name='" + "user_input" + "'"},
             exploitability={
                 "exploitable": True,
                 "tier": 3,
@@ -72,7 +72,7 @@ def sample_findings():
                 "safe_poc_possible": False
             },
             cvss_score=8.2,
-            status=FindingStatus.PENDING,
+            status=FindingStatus.OPEN,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
         )
@@ -362,13 +362,13 @@ class TestDecisionService:
             scan_id=uuid4(),
             title="Info Finding",
             description="Informational",
-            severity=Severity.INFO,
+            severity=FindingSeverity.INFO,
             category="info",
             affected_component="N/A",
             evidence={},
             exploitability={"tier": 0, "exploitable": False},
             cvss_score=0.0,
-            status=FindingStatus.PENDING,
+            status=FindingStatus.OPEN,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
         )
@@ -383,7 +383,7 @@ class TestDecisionService:
             scan_id=uuid4(),
             title="Safe Finding",
             description="Safe to exploit",
-            severity=Severity.MEDIUM,
+            severity=FindingSeverity.MEDIUM,
             category="test",
             affected_component="Test",
             evidence={},
@@ -393,7 +393,7 @@ class TestDecisionService:
                 "safe_poc_possible": True
             },
             cvss_score=5.0,
-            status=FindingStatus.PENDING,
+            status=FindingStatus.OPEN,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
         )
@@ -408,7 +408,7 @@ class TestDecisionService:
             scan_id=uuid4(),
             title="Dangerous Finding",
             description="Requires manual exploitation",
-            severity=Severity.HIGH,
+            severity=FindingSeverity.HIGH,
             category="test",
             affected_component="Test",
             evidence={},
@@ -418,7 +418,7 @@ class TestDecisionService:
                 "safe_poc_possible": False
             },
             cvss_score=8.0,
-            status=FindingStatus.PENDING,
+            status=FindingStatus.OPEN,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow()
         )

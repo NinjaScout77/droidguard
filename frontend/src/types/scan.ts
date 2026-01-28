@@ -10,7 +10,7 @@ export type ScanStatus =
   | 'failed'
   | 'cancelled';
 
-export type AutonomyLevel = 'manual' | 'semi-auto' | 'full-auto';
+export type AutonomyLevel = 'manual' | 'guided' | 'semi_auto' | 'full_auto';
 
 export type ScanState =
   | 'initializing'
@@ -26,20 +26,39 @@ export type ScanState =
   | 'paused'
   | 'resuming';
 
+export interface APKSummary {
+  id: string;
+  package_name: string;
+  version_name?: string;
+  file_size: number;
+}
+
+export interface DeviceSummary {
+  id: string;
+  serial: string;
+  model?: string;
+  android_version?: string;
+  is_rooted: boolean;
+}
+
 export interface Scan {
   id: string;
-  created_at: string;
-  updated_at: string;
-  started_at?: string;
+  started_at?: string;  // Backend field name (not created_at)
   completed_at?: string;
 
   // APK info
   apk_id: string;
+  apk?: APKSummary;  // Nested APK object from backend
+
+  // Computed convenience fields from nested apk object
   apk_name?: string;
   package_name?: string;
 
   // Device info
   device_id: string;
+  device?: DeviceSummary;  // Nested device object from backend
+
+  // Computed convenience field from nested device object
   device_name?: string;
 
   // Config
@@ -51,6 +70,12 @@ export interface Scan {
   status: ScanStatus;
   current_phase?: string;  // Backend returns current_phase, not current_state
   progress: number;
+
+  // User/Team
+  started_by: string;
+  team_id?: string;
+  build_type?: string;
+  attack_surface?: Record<string, unknown>;
 
   // Stats (optional - may need to compute from findings)
   findings_count?: number;

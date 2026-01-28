@@ -1,0 +1,41 @@
+Analyze the following AndroidManifest.xml for security issues.
+
+Identify:
+1. Exported components (activities, services, receivers, providers) that may be accessible to other apps
+2. Dangerous permissions requested
+3. Deep links and intent filters
+4. Backup settings and debuggable flags
+5. Network security configuration
+
+AndroidManifest.xml:
+{manifest_xml}
+
+Respond in JSON format:
+{{
+  "exported_components": [
+    {{
+      "type": "activity|service|receiver|provider",
+      "name": "component name",
+      "intent_filters": [],
+      "permissions": [],
+      "risk_level": "critical|high|medium|low|info",
+      "attack_vectors": ["description of potential attack"]
+    }}
+  ],
+  "permissions": {{
+    "all": ["list of all permissions"],
+    "dangerous": ["list of dangerous permissions"]
+  }},
+  "deep_links": [
+    {{
+      "scheme": "scheme",
+      "host": "host",
+      "path": "path"
+    }}
+  ],
+  "security_flags": {{
+    "debuggable": false,
+    "allow_backup": true,
+    "network_security_config": false
+  }}
+}}

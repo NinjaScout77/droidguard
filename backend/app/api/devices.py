@@ -1,5 +1,7 @@
 """Device management API endpoints."""
 
+import asyncio
+import logging
 from typing import List
 from uuid import UUID
 from datetime import datetime
@@ -8,10 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from ..core.database import get_db
+from ..core.config import settings
 from ..models.models import Device, User
 from ..schemas.schemas import DeviceCreate, DeviceResponse, DeviceUpdate
 from .dependencies import get_current_active_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -63,6 +67,154 @@ async def create_device(
     await db.refresh(device)
 
     return device
+
+
+@router.post("/refresh", response_model=List[DeviceResponse])
+async def refresh_devices(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
+) -> List[Device]:
+    """Detect connected Android devices via ADB and sync to database.
+
+    Runs `adb devices` to find connected devices, then queries each
+    device for its properties and upserts into the database.
+
+    Returns:
+        List of detected devices.
+    """
+    adb_path = settings.ADB_PATH or "adb"
+    detected_devices: List[Device] = []
+
+    try:
+        # Run adb devices -l
+        proc = await asyncio.create_subprocess_exec(
+            adb_path, "devices", "-l",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE
+        )
+        stdout, stderr = await proc.communicate()
+
+        if proc.returncode != 0:
+            logger.error(f"adb devices failed: {stderr.decode()}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"ADB command failed: {stderr.decode().strip()}"
+            )
+
+        lines = stdout.decode().strip().split("\n")
+
+        # Mark all existing devices as disconnected first
+        existing = await db.execute(select(Device))
+        for d in existing.scalars().all():
+            d.status = "disconnected"
+
+        # Parse adb output (skip header line)
+        for line in lines[1:]:
+            line = line.strip()
+            if not line:
+                continue
+
+            parts = line.split()
+            if len(parts) < 2:
+                continue
+
+            serial = parts[0]
+            adb_status = parts[1]
+
+            # Map ADB status
+            if adb_status == "device":
+                dev_status = "connected"
+            elif adb_status == "unauthorized":
+                dev_status = "unauthorized"
+            else:
+                dev_status = "disconnected"
+
+            # Parse model from key-value pairs (e.g., model:Pixel_7)
+            model = serial
+            for part in parts[2:]:
+                if part.startswith("model:"):
+                    model = part.split(":", 1)[1].replace("_", " ")
+
+            # Check if device exists in DB
+            result = await db.execute(
+                select(Device).where(Device.serial == serial)
+            )
+            device = result.scalar_one_or_none()
+
+            if device:
+                device.status = dev_status
+                device.last_seen = datetime.utcnow()
+                device.model = model
+            else:
+                device = Device(
+                    serial=serial,
+                    model=model,
+                    status=dev_status,
+                    last_seen=datetime.utcnow()
+                )
+                db.add(device)
+
+            # Get extra device info if connected
+            if dev_status == "connected":
+                try:
+                    # Get Android version
+                    p = await asyncio.create_subprocess_exec(
+                        adb_path, "-s", serial, "shell",
+                        "getprop", "ro.build.version.release",
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE
+                    )
+                    out, _ = await asyncio.wait_for(p.communicate(), timeout=5)
+                    if p.returncode == 0:
+                        device.android_version = out.decode().strip()
+
+                    # Get SDK version
+                    p = await asyncio.create_subprocess_exec(
+                        adb_path, "-s", serial, "shell",
+                        "getprop", "ro.build.version.sdk",
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE
+                    )
+                    out, _ = await asyncio.wait_for(p.communicate(), timeout=5)
+                    if p.returncode == 0:
+                        try:
+                            device.sdk_version = int(out.decode().strip())
+                        except ValueError:
+                            pass
+
+                    # Check if rooted (check for su binary)
+                    p = await asyncio.create_subprocess_exec(
+                        adb_path, "-s", serial, "shell",
+                        "which", "su",
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE
+                    )
+                    out, _ = await asyncio.wait_for(p.communicate(), timeout=5)
+                    device.is_rooted = p.returncode == 0 and bool(out.decode().strip())
+
+                except asyncio.TimeoutError:
+                    logger.warning(f"Timeout getting props for {serial}")
+                except Exception as e:
+                    logger.warning(f"Error getting props for {serial}: {e}")
+
+            detected_devices.append(device)
+
+        await db.commit()
+
+        # Refresh all to get DB-generated fields
+        for d in detected_devices:
+            await db.refresh(d)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Device refresh failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Device detection failed: {str(e)}"
+        )
+
+    return detected_devices
 
 
 @router.get("/", response_model=List[DeviceResponse])

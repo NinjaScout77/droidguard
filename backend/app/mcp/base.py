@@ -20,6 +20,7 @@ class ToolCapability(str, Enum):
     TRAFFIC_INTERCEPT = "traffic_intercept"
     DEVICE_CONTROL = "device_control"
     PROCESS_MONITOR = "process_monitor"
+    DATA_EXTRACTION = "data_extraction"
 
     # Vulnerability Detection
     PATTERN_MATCH = "pattern_match"

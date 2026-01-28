@@ -1,0 +1,19 @@
+Analyze the following class list and code patterns from an Android application to identify technologies and frameworks in use.
+
+Classes (sample):
+{classes}
+
+Pattern matches:
+{patterns}
+
+Respond in JSON format:
+{{
+  "technologies": [
+    {{
+      "name": "technology name",
+      "version": "version if detectable or null",
+      "category": "framework|library|backend|crypto|network|storage",
+      "security_implications": ["list of security considerations"]
+    }}
+  ]
+}}

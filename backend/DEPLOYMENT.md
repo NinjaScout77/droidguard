@@ -1,14 +1,14 @@
-# DroidGuard AI v2.0 - Production Deployment Guide
+# DroidGuard AI v2.0 - Production  Guide
 
 ## Table of Contents
 
 1. [Prerequisites](#prerequisites)
 2. [System Requirements](#system-requirements)
-3. [Pre-Deployment Checklist](#pre-deployment-checklist)
+3. [Pre- Checklist](#pre--checklist)
 4. [Initial Setup](#initial-setup)
 5. [SSL/TLS Configuration](#ssltls-configuration)
-6. [Deployment Steps](#deployment-steps)
-7. [Post-Deployment Verification](#post-deployment-verification)
+6. [ Steps](#-steps)
+7. [Post- Verification](#post--verification)
 8. [Backup and Restore](#backup-and-restore)
 9. [Monitoring](#monitoring)
 10. [Troubleshooting](#troubleshooting)
@@ -29,7 +29,7 @@
 | Git | 2.30+ | Latest | Source control |
 | OpenSSL | 1.1+ | 3.0+ | SSL certificate generation |
 | Python | 3.11+ | 3.12+ | Backup scripts (if running locally) |
-| Bash | 4.0+ | 5.0+ | Deployment scripts |
+| Bash | 4.0+ | 5.0+ |  scripts |
 
 ### Hardware Requirements
 
@@ -111,7 +111,7 @@ sudo firewall-cmd --reload
 
 ---
 
-## Pre-Deployment Checklist
+## Pre- Checklist
 
 ### Security Checklist
 
@@ -340,9 +340,9 @@ services:
 
 ---
 
-## Deployment Steps
+##  Steps
 
-### Automated Deployment (Recommended)
+### Automated  (Recommended)
 
 ```bash
 # Make scripts executable
@@ -351,7 +351,7 @@ chmod +x scripts/backup.sh
 chmod +x scripts/restore.sh
 chmod +x scripts/health-check.sh
 
-# Run deployment
+# Run 
 ./scripts/deploy.sh
 
 # What deploy.sh does:
@@ -363,14 +363,14 @@ chmod +x scripts/health-check.sh
 # 6. Starts services with health checks
 # 7. Pulls Ollama model
 # 8. Waits for services to be healthy
-# 9. Shows deployment status
+# 9. Shows  status
 # 10. Cleans up old images
 ```
 
-**Deployment Options**:
+** Options**:
 
 ```bash
-# Skip backup (first deployment)
+# Skip backup (first )
 ./scripts/deploy.sh --skip-backup
 
 # Skip git pull (already updated)
@@ -383,7 +383,7 @@ chmod +x scripts/health-check.sh
 ./scripts/deploy.sh --skip-backup --skip-pull
 ```
 
-### Manual Deployment
+### Manual 
 
 If you prefer manual control:
 
@@ -435,7 +435,7 @@ docker-compose -f docker-compose.prod.yml \
 
 ---
 
-## Post-Deployment Verification
+## Post- Verification
 
 ### Automated Health Check
 

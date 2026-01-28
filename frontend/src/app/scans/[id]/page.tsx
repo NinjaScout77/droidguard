@@ -1,6 +1,5 @@
 'use client';
 
-import { use } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,8 +13,8 @@ import { formatDate, getStatusColor } from '@/lib/utils';
 import { Pause, Play, XCircle, Download } from 'lucide-react';
 import type { ScanState } from '@/types/scan';
 
-export default function ScanDetailsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id: scanId } = use(params);
+export default function ScanDetailsPage({ params }: { params: { id: string } }) {
+  const { id: scanId } = params;
 
   const { data: scan } = useScan(scanId);
   const { data: findings = [] } = useFindings(scanId);
@@ -50,9 +49,9 @@ export default function ScanDetailsPage({ params }: { params: Promise<{ id: stri
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">{scan.apk_name || scan.package_name}</h1>
+          <h1 className="text-3xl font-bold">{scan.apk_name || scan.package_name || 'Scan Details'}</h1>
           <p className="text-gray-600 mt-1">
-            Scan ID: {scanId} • Created {formatDate(scan.created_at)}
+            Scan ID: {scanId} • Started {formatDate(scan.started_at)}
           </p>
         </div>
         <div className="flex items-center gap-3">

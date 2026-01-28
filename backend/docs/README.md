@@ -83,7 +83,7 @@ curl -X POST http://localhost:8000/api/v1/scans \
 - **[Custom Categories](advanced/CATEGORIES.md)** - Extend testing scope
 
 ### Operations
-- **[Deployment](ops/DEPLOYMENT.md)** - Production deployment guide
+- **[](ops/.md)** - Production  guide
 - **[Security](ops/SECURITY.md)** - Security best practices
 - **[Monitoring](ops/MONITORING.md)** - Observability and metrics
 - **[Troubleshooting](ops/TROUBLESHOOTING.md)** - Common issues

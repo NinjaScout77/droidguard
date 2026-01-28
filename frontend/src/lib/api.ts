@@ -22,12 +22,15 @@ const apiClient: AxiosInstance = axios.create({
 });
 
 /**
- * Request interceptor for auth tokens (if needed later)
+ * Request interceptor for auth tokens
  */
 apiClient.interceptors.request.use((config) => {
-  // Add auth token when implemented
-  // const token = localStorage.getItem('token');
-  // if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('access_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
   return config;
 });
 
@@ -38,16 +41,66 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Handle unauthorized (redirect to login when auth implemented)
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('access_token');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
 );
 
 /**
+ * Auth API client (separate base URL for auth endpoints)
+ */
+const authClient = axios.create({
+  baseURL: `${API_BASE_URL}/api/v1/auth`,
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+authClient.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('access_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
+/**
  * API service
  */
 export const api = {
+  // ========== Authentication ==========
+  async register(email: string, password: string, name: string) {
+    const { data } = await authClient.post('/register', { email, password, name });
+    return data;
+  },
+
+  async login(email: string, password: string) {
+    const { data } = await authClient.post('/login', { email, password });
+    if (typeof window !== 'undefined' && data.access_token) {
+      localStorage.setItem('access_token', data.access_token);
+    }
+    return data;
+  },
+
+  async me() {
+    const { data } = await authClient.get('/me');
+    return data;
+  },
+
+  async logout() {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('access_token');
+      window.location.href = '/login';
+    }
+  },
+
   // ========== Health Check ==========
   async healthCheck(): Promise<{ status: string }> {
     const { data } = await apiClient.get('/health');
@@ -98,16 +151,28 @@ export const api = {
   // ========== Scans ==========
   async getScans(): Promise<Scan[]> {
     const { data } = await apiClient.get<Scan[]>('/scans');
-    return data;
+    // Map nested APK/Device objects to convenience fields
+    return data.map(scan => ({
+      ...scan,
+      apk_name: scan.apk?.package_name,
+      package_name: scan.apk?.package_name,
+      device_name: scan.device?.model || scan.device?.serial,
+    }));
   },
 
   async getScan(id: string): Promise<Scan> {
     const { data } = await apiClient.get<Scan>(`/scans/${id}`);
-    return data;
+    // Map nested APK/Device objects to convenience fields
+    return {
+      ...data,
+      apk_name: data.apk?.package_name,
+      package_name: data.apk?.package_name,
+      device_name: data.device?.model || data.device?.serial,
+    };
   },
 
   async createScan(request: CreateScanRequest): Promise<Scan> {
-    const { data } = await apiClient.post<Scan>('/scans', request);
+    const { data } = await apiClient.post<Scan>('/scans/', request);
     return data;
   },
 

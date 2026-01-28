@@ -23,10 +23,39 @@ class LLMClient:
             base_url: Ollama base URL (defaults to settings)
             model: Model name (defaults to settings)
             timeout: Request timeout in seconds
+
+        Raises:
+            ValueError: If base_url or model is None
         """
         self.base_url = base_url or settings.OLLAMA_BASE_URL
         self.model = model or settings.OLLAMA_MODEL
         self.timeout = timeout
+
+        # Validate configuration
+        if not self.base_url:
+            raise ValueError("OLLAMA_BASE_URL is not configured")
+        if not self.model:
+            raise ValueError("OLLAMA_MODEL is not configured")
+
+    async def health_check(self) -> bool:
+        """Check if Ollama is reachable and model is available.
+
+        Returns:
+            True if healthy, False otherwise
+        """
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                # Check if Ollama is running
+                response = await client.get(f"{self.base_url}/api/tags")
+                if response.status_code != 200:
+                    return False
+
+                # Check if our model is available
+                models = response.json().get("models", [])
+                model_names = [m.get("name") for m in models]
+                return self.model in model_names
+        except Exception:
+            return False
 
     async def generate(
         self,
@@ -71,7 +100,12 @@ class LLMClient:
 
             if response_format == "json":
                 # Try to extract JSON from response
-                return self._extract_json(generated_text)
+                try:
+                    return self._extract_json(generated_text)
+                except (json.JSONDecodeError, ValueError):
+                    # LLM returned unparseable JSON; return empty dict
+                    # so callers using .get() with defaults still work
+                    return {}
 
             return generated_text
 

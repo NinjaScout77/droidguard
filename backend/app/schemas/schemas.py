@@ -180,6 +180,29 @@ class ScanUpdate(BaseModel):
     error_message: Optional[str] = None
 
 
+class APKSummary(BaseModel):
+    """APK summary for scan responses."""
+
+    id: UUID
+    package_name: str
+    version_name: Optional[str]
+    file_size: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DeviceSummary(BaseModel):
+    """Device summary for scan responses."""
+
+    id: UUID
+    serial: str
+    model: Optional[str]
+    android_version: Optional[str]
+    is_rooted: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ScanResponse(BaseModel):
     """Scan response."""
 
@@ -200,6 +223,10 @@ class ScanResponse(BaseModel):
     completed_at: Optional[datetime]
     attack_surface: Optional[Dict[str, Any]]
     error_message: Optional[str]
+
+    # Nested relationships for frontend display
+    apk: Optional[APKSummary] = None
+    device: Optional[DeviceSummary] = None
 
     model_config = ConfigDict(from_attributes=True)
 

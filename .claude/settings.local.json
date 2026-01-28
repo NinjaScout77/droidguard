@@ -1,6 +1,40 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(docker compose:*)",
+      "Bash(docker-compose ps:*)",
+      "Bash(curl:*)",
+      "Bash(redis-cli ping:*)",
+      "Bash(docker exec:*)",
+      "Bash(npm install:*)",
+      "Bash(npx playwright install chromium)",
+      "Bash(npm run test:e2e:*)",
+      "Bash(python3:*)",
+      "mcp__plugin_playwright_playwright__browser_navigate",
+      "mcp__plugin_playwright_playwright__browser_click",
+      "mcp__plugin_playwright_playwright__browser_snapshot",
+      "Bash(lsof:*)",
+      "Bash(/opt/homebrew/bin/adb devices:*)",
+      "Bash(source:*)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3YjdhOWZiNC05YzhkLTQwMTktYTNjMi1iMDRlNWRiMTRmZGYiLCJlbWFpbCI6InN1cGVyYWRtaW5AZHJvaWRndWFyZC5haSIsInJvbGUiOiJTVVBFUkFETUlOIiwidGVhbV9pZCI6bnVsbCwiZXhwIjoxNzY5NjA2NDczfQ.-moCLN2XCI4DlwX5GyeODBJQRmVD098TPNijS82XmYk\")",
+      "mcp__plugin_playwright_playwright__browser_install",
+      "mcp__plugin_playwright_playwright__browser_console_messages",
+      "mcp__plugin_playwright_playwright__browser_run_code",
+      "Bash(kill:*)",
+      "mcp__plugin_playwright_playwright__browser_close",
+      "Bash(git add:*)"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
   "enabledMcpjsonServers": [
     "ghidra",
-    "apktool"
+    "apktool",
+    "ghidra-laurie",
+    "apk-security",
+    "phone",
+    "android",
+    "mobile",
+    "phonepi",
+    "mobsf"
   ]
 }

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from uuid import UUID
@@ -14,6 +15,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .base import BaseAgent, AgentType, AgentStatus, AgentResult, Handoff
 from ..models.models import Finding, FindingSeverity, FindingStatus, Scan
 from ..core.database import get_db
+from ..rag.query import rag_query_engine
+from ..core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class ReportAgent(BaseAgent):
@@ -36,6 +41,13 @@ class ReportAgent(BaseAgent):
         self.prompt_dir = Path(__file__).parent.parent.parent / "prompts" / "agents" / "report"
         self.output_dir = Path(__file__).parent.parent.parent.parent / "storage" / "reports"
 
+        # RAG integration
+        self.rag_enabled = settings.RAG_ENABLED
+        self.rag_engine = rag_query_engine if self.rag_enabled else None
+        self.rag_initialized = False
+        self.rag_calibrated_count = 0
+        self.rag_remediation_enhanced_count = 0
+
     async def _on_initialize(self, context: Dict[str, Any]) -> None:
         """Initialize report agent with scan context.
 
@@ -49,9 +61,20 @@ class ReportAgent(BaseAgent):
         if invalid:
             raise ValueError(f"Unsupported formats: {invalid}. Use: {self.SUPPORTED_FORMATS}")
 
+        # Initialize RAG if enabled
+        if self.rag_enabled and self.rag_engine and not self.rag_initialized:
+            try:
+                await self.rag_engine.initialize()
+                self.rag_initialized = True
+                logger.info("RAG integration initialized for Report Agent")
+            except Exception as e:
+                logger.warning(f"RAG initialization failed, continuing without RAG: {e}")
+                self.rag_enabled = False
+
         await self.events.emit("report_agent_initialized", {
             "agent_id": str(self.agent_id),
-            "formats": self.requested_formats
+            "formats": self.requested_formats,
+            "rag_enabled": self.rag_enabled
         })
 
     async def _execute(self) -> AgentResult:
@@ -127,7 +150,10 @@ class ReportAgent(BaseAgent):
                     "reports_generated": len(reports),
                     "findings_count": len(self.findings),
                     "critical_count": self.stats["by_severity"].get("critical", 0),
-                    "high_count": self.stats["by_severity"].get("high", 0)
+                    "high_count": self.stats["by_severity"].get("high", 0),
+                    "rag_enabled": self.rag_enabled,
+                    "rag_calibrated_findings": self.rag_calibrated_count,
+                    "rag_remediation_enhanced": self.rag_remediation_enhanced_count
                 },
                 execution_time_seconds=self._get_execution_time()
             )
@@ -269,7 +295,7 @@ class ReportAgent(BaseAgent):
 
             return {
                 "scan_id": str(scan.id),
-                "created_at": scan.created_at.isoformat(),
+                "created_at": scan.started_at.isoformat() if scan.started_at else datetime.utcnow().isoformat(),
                 "completed_at": scan.completed_at.isoformat() if scan.completed_at else None,
                 "autonomy_level": scan.autonomy_level,
                 "categories": scan.categories or [],
@@ -369,8 +395,159 @@ The following proof-of-concept was successfully executed:
 
         return walkthrough
 
+    async def _calibrate_severity_with_rag(self, finding: Finding) -> Dict[str, Any]:
+        """Calibrate severity using historical bounty data from RAG.
+
+        Args:
+            finding: Finding to calibrate
+
+        Returns:
+            Calibration data with bounty ranges and severity distribution
+        """
+        if not self.rag_enabled or not self.rag_initialized:
+            return {"calibrated": False}
+
+        try:
+            # Query similar vulnerabilities from HackerOne reports
+            similar = await self.rag_engine.query_hackerone_reports(
+                query=f"{finding.category} {finding.title}",
+                top_k=20,
+                vulnerability_type=None
+            )
+
+            if not similar:
+                return {"calibrated": False}
+
+            # Analyze bounty distribution
+            bounties = []
+            severities = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
+
+            for report in similar:
+                payload = report.get("payload", {})
+
+                # Extract bounty amount
+                bounty_str = payload.get("bounty_awarded", "")
+                if bounty_str and bounty_str not in ["Unknown", "0", "", "N/A"]:
+                    try:
+                        # Parse "$1,000" -> 1000
+                        bounty_value = float(bounty_str.replace("$", "").replace(",", ""))
+                        if bounty_value > 0:
+                            bounties.append(bounty_value)
+                    except (ValueError, AttributeError):
+                        pass
+
+                # Count severity distribution
+                sev = payload.get("severity", "").lower()
+                if sev in severities:
+                    severities[sev] += 1
+
+            # Calculate calibration data
+            most_common_sev = max(severities, key=severities.get) if any(severities.values()) else None
+
+            calibration = {
+                "calibrated": True,
+                "similar_reports_count": len(similar),
+                "severity_distribution": severities,
+                "most_common_severity": most_common_sev,
+                "industry_context": f"Based on {len(similar)} similar bug bounty reports"
+            }
+
+            if bounties:
+                calibration["bounty_range"] = {
+                    "min": min(bounties),
+                    "max": max(bounties),
+                    "avg": sum(bounties) / len(bounties),
+                    "median": sorted(bounties)[len(bounties) // 2]
+                }
+            else:
+                calibration["bounty_range"] = None
+
+            logger.info(f"Calibrated severity for {finding.id} with {len(similar)} similar reports")
+            self.rag_calibrated_count += 1
+
+            return calibration
+
+        except Exception as e:
+            logger.warning(f"RAG severity calibration failed for {finding.id}: {e}")
+            return {"calibrated": False, "error": str(e)}
+
+    async def _get_remediation_guidance_from_rag(self, finding: Finding) -> Dict[str, Any]:
+        """Get remediation guidance from RAG knowledge base.
+
+        Args:
+            finding: Finding to get remediation for
+
+        Returns:
+            Remediation guidance from OWASP and real-world fixes
+        """
+        if not self.rag_enabled or not self.rag_initialized:
+            return {"rag_enhanced": False}
+
+        try:
+            # Query OWASP knowledge for remediation
+            owasp_results = await self.rag_engine.query_owasp_knowledge(
+                query=f"remediation mitigation {finding.category} {finding.title}",
+                top_k=3,
+                category=finding.category
+            )
+
+            # Query HackerOne for real-world fixes
+            h1_results = await self.rag_engine.query_hackerone_reports(
+                query=f"fix remediation {finding.category}",
+                top_k=5,
+                vulnerability_type=None
+            )
+
+            # Extract OWASP guidance
+            owasp_guidance = []
+            for result in owasp_results:
+                payload = result.get("payload", {})
+                remediation = payload.get("remediation", [])
+
+                # Handle both list and string remediation
+                if isinstance(remediation, list):
+                    remediation_text = "\n".join([f"- {r}" for r in remediation[:5]])
+                else:
+                    remediation_text = remediation
+
+                if remediation_text:
+                    owasp_guidance.append({
+                        "test_id": payload.get("id", "N/A"),
+                        "title": payload.get("title", ""),
+                        "remediation": remediation_text,
+                        "references": payload.get("references", [])
+                    })
+
+            # Extract industry fixes from HackerOne
+            industry_fixes = []
+            for result in h1_results:
+                payload = result.get("payload", {})
+                mitigation = payload.get("mitigation", "")
+
+                if mitigation and mitigation != "Unknown":
+                    industry_fixes.append({
+                        "program": payload.get("program", "Unknown"),
+                        "severity": payload.get("severity", "N/A"),
+                        "mitigation": mitigation[:300]  # Limit length
+                    })
+
+            logger.info(f"Retrieved {len(owasp_guidance)} OWASP guidance and {len(industry_fixes)} industry fixes for {finding.id}")
+
+            if owasp_guidance or industry_fixes:
+                self.rag_remediation_enhanced_count += 1
+
+            return {
+                "rag_enhanced": True,
+                "owasp_guidance": owasp_guidance,
+                "industry_fixes": industry_fixes
+            }
+
+        except Exception as e:
+            logger.warning(f"RAG remediation query failed for {finding.id}: {e}")
+            return {"rag_enhanced": False, "error": str(e)}
+
     async def _generate_remediation(self, finding: Finding) -> str:
-        """Generate remediation guidance using LLM.
+        """Generate remediation guidance using LLM with RAG enhancement.
 
         Args:
             finding: Finding to generate remediation for
@@ -378,49 +555,134 @@ The following proof-of-concept was successfully executed:
         Returns:
             Remediation guidance text
         """
+        # Get RAG remediation guidance
+        rag_guidance = await self._get_remediation_guidance_from_rag(finding)
+
+        # Build remediation with RAG context
+        remediation_parts = []
+
+        # Add severity calibration if available
+        if self.rag_enabled:
+            calibration = await self._calibrate_severity_with_rag(finding)
+            if calibration.get("calibrated"):
+                # Store calibration for later use in report
+                if not hasattr(finding, '_rag_calibration'):
+                    finding._rag_calibration = calibration
+
         # Load prompt template
         template_path = self.prompt_dir / "generate_remediation_plan.txt"
-        if not template_path.exists():
-            # Fallback to basic remediation
-            return f"Remediate {finding.title} by following OWASP guidelines for {finding.category} vulnerabilities."
 
-        prompt_template = template_path.read_text()
+        if template_path.exists():
+            prompt_template = template_path.read_text()
 
-        # Fill template
-        prompt = prompt_template.format(
-            title=finding.title,
-            category=finding.category,
-            severity=finding.severity.value,
-            cwe_id=finding.cwe_id or "N/A",
-            owasp_category=finding.owasp_category or "N/A",
-            affected_component=finding.affected_component or "N/A",
-            description=finding.description or "",
-            technical_details=finding.technical_details or ""
-        )
+            # Build enhanced prompt with RAG context
+            rag_context = ""
+            if rag_guidance.get("rag_enhanced"):
+                rag_context = "\n## Knowledge Base Context\n\n"
 
-        # Generate using LLM
-        try:
-            remediation = await self.llm.generate(
-                prompt=prompt,
-                response_format="text",
-                temperature=0.3,
-                max_tokens=2048
+                # Add OWASP guidance
+                owasp_items = rag_guidance.get("owasp_guidance", [])
+                if owasp_items:
+                    rag_context += "### OWASP MASTG Guidance\n\n"
+                    for item in owasp_items[:2]:
+                        rag_context += f"**{item['title']}** ({item['test_id']})\n"
+                        rag_context += f"{item['remediation']}\n\n"
+
+                # Add industry fixes
+                industry_items = rag_guidance.get("industry_fixes", [])
+                if industry_items:
+                    rag_context += "### Industry Best Practices (Bug Bounty Programs)\n\n"
+                    for item in industry_items[:3]:
+                        rag_context += f"**{item['program']}** ({item['severity']})\n"
+                        rag_context += f"Mitigation: {item['mitigation']}\n\n"
+
+            # Fill template with RAG context
+            prompt = prompt_template.format(
+                title=finding.title,
+                category=finding.category,
+                severity=finding.severity.value,
+                cwe_id=finding.cwe_id or "N/A",
+                owasp_category=finding.owasp_category or "N/A",
+                affected_component=finding.affected_component or "N/A",
+                description=finding.description or "",
+                technical_details=finding.technical_details or ""
             )
-            return remediation
-        except Exception as e:
-            # Fallback on LLM error
-            return f"**Remediation required for {finding.severity.value} severity {finding.category} issue.**\n\nRefer to OWASP and CWE-{finding.cwe_id or 'N/A'} guidelines."
+
+            if rag_context:
+                prompt += f"\n\n{rag_context}\nUse the above knowledge base context to enhance your remediation recommendations."
+
+            # Generate using LLM
+            try:
+                remediation = await self.llm.generate(
+                    prompt=prompt,
+                    response_format="text",
+                    temperature=0.3,
+                    max_tokens=2048
+                )
+                return remediation
+            except Exception as e:
+                logger.warning(f"LLM remediation generation failed: {e}")
+
+        # Fallback remediation with RAG guidance if available
+        fallback = f"## Remediation\n\n"
+        fallback += f"**{finding.severity.value.upper()} severity {finding.category} vulnerability detected.**\n\n"
+
+        if rag_guidance.get("rag_enhanced"):
+            owasp_items = rag_guidance.get("owasp_guidance", [])
+            if owasp_items:
+                fallback += "### OWASP Recommendations\n\n"
+                for item in owasp_items[:2]:
+                    fallback += f"{item['remediation']}\n\n"
+
+            industry_items = rag_guidance.get("industry_fixes", [])
+            if industry_items:
+                fallback += "### Industry Best Practices\n\n"
+                for item in industry_items[:2]:
+                    fallback += f"- {item['mitigation']}\n"
+                fallback += "\n"
+        else:
+            fallback += f"Refer to OWASP guidelines and CWE-{finding.cwe_id or 'N/A'} for remediation guidance.\n"
+
+        return fallback
 
     async def _generate_executive_summary(self) -> str:
-        """Generate executive summary using LLM.
+        """Generate executive summary using LLM with RAG industry context.
 
         Returns:
             Executive summary text
         """
+        # Get RAG context for summary
+        rag_context = {}
+        if self.rag_enabled and self.rag_initialized:
+            await self.events.emit("report_progress", {
+                "step": "rag_industry_context",
+                "message": "Gathering industry context from knowledge base..."
+            })
+
+            # Aggregate severity calibration across top findings
+            calibrations = []
+            for finding in self.findings[:10]:  # Top 10 for performance
+                cal = await self._calibrate_severity_with_rag(finding)
+                if cal.get("calibrated"):
+                    calibrations.append(cal)
+
+            if calibrations:
+                # Calculate aggregate metrics
+                total_similar = sum(c["similar_reports_count"] for c in calibrations)
+                bounties = [c["bounty_range"]["avg"] for c in calibrations if c.get("bounty_range")]
+
+                rag_context["industry_comparison"] = {
+                    "total_similar_reports": total_similar,
+                    "avg_bounty": sum(bounties) / len(bounties) if bounties else None,
+                    "calibrated_findings": len(calibrations)
+                }
+
+                logger.info(f"Gathered industry context from {total_similar} similar reports")
+
         # Load prompt template
         template_path = self.prompt_dir / "generate_executive_summary.txt"
         if not template_path.exists():
-            return self._generate_fallback_summary()
+            return self._generate_fallback_summary(rag_context)
 
         prompt_template = template_path.read_text()
 
@@ -451,6 +713,22 @@ The following proof-of-concept was successfully executed:
             top_findings=top_findings
         )
 
+        # Add RAG industry context
+        if rag_context.get("industry_comparison"):
+            ic = rag_context["industry_comparison"]
+            prompt += f"""
+
+## Industry Context (from Knowledge Base)
+- Similar vulnerabilities analyzed: {ic['total_similar_reports']} bug bounty reports
+- Calibrated findings: {ic['calibrated_findings']} out of {min(10, len(self.findings))} top findings
+"""
+            if ic.get("avg_bounty"):
+                prompt += f"- Average bounty for similar issues: ${ic['avg_bounty']:.0f}\n"
+
+            prompt += """
+Use this industry context to provide a data-driven risk assessment in the executive summary.
+"""
+
         # Generate using LLM
         try:
             summary = await self.llm.generate(
@@ -461,10 +739,14 @@ The following proof-of-concept was successfully executed:
             )
             return summary
         except Exception as e:
-            return self._generate_fallback_summary()
+            logger.warning(f"LLM executive summary generation failed: {e}")
+            return self._generate_fallback_summary(rag_context)
 
-    def _generate_fallback_summary(self) -> str:
+    def _generate_fallback_summary(self, rag_context: Optional[Dict] = None) -> str:
         """Generate basic executive summary without LLM.
+
+        Args:
+            rag_context: Optional RAG context for industry comparison
 
         Returns:
             Basic summary text
@@ -481,7 +763,7 @@ The following proof-of-concept was successfully executed:
         else:
             posture = "GOOD - Minor issues identified"
 
-        return f"""# Executive Summary
+        summary = f"""# Executive Summary
 
 **Security Posture:** {posture}
 
@@ -490,6 +772,20 @@ Critical issues: {critical}, High severity: {high}.
 
 Immediate attention is required for critical and high-severity findings to prevent potential security breaches.
 """
+
+        # Add industry context if available
+        if rag_context and rag_context.get("industry_comparison"):
+            ic = rag_context["industry_comparison"]
+            summary += f"""
+
+## Industry Benchmarking
+Based on analysis of {ic['total_similar_reports']} similar vulnerabilities in bug bounty programs:
+"""
+            if ic.get("avg_bounty"):
+                summary += f"- Average bounty: ${ic['avg_bounty']:.0f}\n"
+            summary += f"- Calibrated {ic['calibrated_findings']} findings against real-world severity data\n"
+
+        return summary
 
     async def _generate_report(self, report_format: str, executive_summary: str) -> Path:
         """Generate report in specified format.
@@ -567,6 +863,26 @@ Immediate attention is required for critical and high-severity findings to preve
             content.append(f"**CVSS Score:** {finding.cvss_score or 'N/A'}\n")
             content.append(f"**CWE:** {finding.cwe_id or 'N/A'}\n")
             content.append(f"**Status:** {finding.status.value}\n")
+
+            # Add RAG-enhanced industry context if available
+            if hasattr(finding, '_rag_calibration') and finding._rag_calibration.get("calibrated"):
+                cal = finding._rag_calibration
+                content.append(f"\n#### Industry Benchmarking\n")
+                content.append(f"**Similar Reports:** {cal['similar_reports_count']} bug bounty reports analyzed\n")
+
+                if cal.get("severity_distribution"):
+                    dist = cal["severity_distribution"]
+                    content.append(f"**Severity Distribution:** ")
+                    content.append(f"Critical: {dist.get('critical', 0)}, ")
+                    content.append(f"High: {dist.get('high', 0)}, ")
+                    content.append(f"Medium: {dist.get('medium', 0)}, ")
+                    content.append(f"Low: {dist.get('low', 0)}\n")
+
+                if cal.get("bounty_range"):
+                    br = cal["bounty_range"]
+                    content.append(f"**Bounty Range:** ${br['min']:.0f} - ${br['max']:.0f} (avg: ${br['avg']:.0f})\n")
+
+                content.append(f"**Most Common Severity:** {cal.get('most_common_severity', 'N/A').upper()}\n")
 
             if finding.description:
                 content.append(f"\n#### Description\n{finding.description}\n")
@@ -688,6 +1004,11 @@ Immediate attention is required for critical and high-severity findings to preve
             "generated_at": datetime.utcnow().isoformat(),
             "metadata": self.scan_metadata,
             "statistics": self.stats,
+            "rag_enabled": self.rag_enabled,
+            "rag_metrics": {
+                "calibrated_findings": self.rag_calibrated_count,
+                "remediation_enhanced": self.rag_remediation_enhanced_count
+            },
             "findings": [
                 {
                     "id": str(f.id),
@@ -712,7 +1033,8 @@ Immediate attention is required for critical and high-severity findings to preve
                     "evidence": f.evidence,
                     "tool_sources": f.tool_sources,
                     "confidence": f.confidence,
-                    "references": f.references
+                    "references": f.references,
+                    "rag_calibration": getattr(f, '_rag_calibration', None)
                 }
                 for f in self.findings
             ]
